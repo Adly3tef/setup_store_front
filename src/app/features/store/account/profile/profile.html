@@ -1,0 +1,52 @@
+<section class="card" aria-labelledby="info-title">
+  <h2 id="info-title">{{ text.title }}</h2>
+  @if (user(); as u) {
+    <dl class="info">
+      <div><dt>{{ text.name }}</dt><dd>{{ u.name }}</dd></div>
+      <div><dt>{{ text.phone }}</dt><dd dir="ltr">{{ u.phone }}</dd></div>
+      @if (u.email) { <div><dt>{{ text.email }}</dt><dd dir="ltr">{{ u.email }}</dd></div> }
+      @if (since(); as s) { <div><dt>{{ text.since }}</dt><dd>{{ s }}</dd></div> }
+    </dl>
+  }
+</section>
+
+<section class="card" aria-labelledby="pw-title">
+  <h2 id="pw-title">{{ text.passwordTitle }}</h2>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label for="p-current">{{ text.current }}</label>
+      <div class="control" [class.has-error]="bad(form.controls.currentPassword)">
+        <input id="p-current" class="ltr" [type]="showPasswords() ? 'text' : 'password'" formControlName="currentPassword" autocomplete="current-password" />
+      </div>
+      @if (bad(form.controls.currentPassword)) { <small class="error" role="alert">{{ msg('currentPassword', form.controls.currentPassword) }}</small> }
+    </div>
+
+    <div class="field">
+      <label for="p-new">{{ text.next }}</label>
+      <div class="control" [class.has-error]="bad(form.controls.newPassword)">
+        <input id="p-new" class="ltr" [type]="showPasswords() ? 'text' : 'password'" formControlName="newPassword" autocomplete="new-password" [placeholder]="text.nextHint" />
+      </div>
+      @if (bad(form.controls.newPassword)) { <small class="error" role="alert">{{ msg('newPassword', form.controls.newPassword) }}</small> }
+    </div>
+
+    <div class="field">
+      <label for="p-confirm">{{ text.confirm }}</label>
+      <div class="control" [class.has-error]="bad(form.controls.confirm)">
+        <input id="p-confirm" class="ltr" [type]="showPasswords() ? 'text' : 'password'" formControlName="confirm" autocomplete="new-password" />
+      </div>
+      @if (bad(form.controls.confirm)) { <small class="error" role="alert">{{ msg('confirm', form.controls.confirm) }}</small> }
+    </div>
+
+    <label class="check">
+      <input type="checkbox" [checked]="showPasswords()" (change)="showPasswords.set($any($event.target).checked)" />
+      <span class="box"></span>
+      <span>{{ text.showPasswords }}</span>
+    </label>
+
+    @if (error(); as message) { <p class="alert" role="alert">{{ message }}</p> }
+    @if (success()) { <p class="ok" role="status">{{ text.success }}</p> }
+
+    <button type="submit" class="submit-btn" [disabled]="submitting()">{{ submitting() ? text.submitting : text.submit }}</button>
+  </form>
+</section>

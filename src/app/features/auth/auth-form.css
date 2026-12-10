@@ -1,0 +1,46 @@
+/* ستايل مشترك بين فورم الدخول وفورم التسجيل (الاتنين بيستخدموه عن طريق styleUrls).
+   الحقول والأزرار نفسها في src/styles/forms.css */
+
+/* الكمبوننت نفسه هو الخلية في .forms، والنشط بس هو اللي بيظهر */
+:host {
+  grid-area: 1 / 1;
+  display: block;
+  opacity: 0; visibility: hidden;
+  transition: opacity 0.3s ease, visibility 0s 0.3s;
+}
+:host { min-width: 0; }
+:host(.active) { opacity: 1; visibility: visible; transition: opacity 0.45s 0.3s ease, visibility 0s 0.3s; }
+
+form {
+  height: 100%;
+  display: flex; flex-direction: column; justify-content: center; gap: 12px;
+  padding: 28px 42px;
+}
+
+/* ظهور العناصر ورا بعض */
+:host(.active) .rise { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i) * 60ms + 420ms); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+.head { text-align: center; display: grid; gap: 0; justify-items: center; margin-bottom: 2px; }
+.head h1 { font-family: var(--font-display); font-size: 1.6rem; font-weight: 700; line-height: 1.4; color: var(--ink); }
+.head p { color: var(--muted); font-size: 0.92rem; }
+.badge {
+  width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+  background: #e3dcc6; border: 1px solid #cfc4a2; color: var(--gold); margin-bottom: 4px;
+}
+.badge .ico { width: 18px; height: 18px; stroke: var(--gold); }
+
+.switch { text-align: center; color: var(--muted); font-size: 0.92rem; }
+.switch a { color: var(--gold-dark); font-weight: 700; }
+.switch a:hover { text-decoration: underline; }
+
+@media (max-width: 860px) {
+  form { padding: 26px 22px 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+  .rise { animation: none !important; }
+}
+
+/* كلمة "(اختياري)" جنب اسم الحقل */
+.optional { font-weight: 400; font-size: 0.85em; color: var(--muted); }

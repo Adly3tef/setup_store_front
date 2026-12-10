@@ -1,0 +1,98 @@
+@if (request(); as r) {
+  <adm-page-header [title]="r.referenceNumber ?? 'طلب تجهيز'" [subtitle]="label(r.sectorSnapshot?.name)" [back]="listPath" backLabel="كل طلبات التجهيز">
+    <app-fitout-status-badge [status]="r.status" />
+    @if (canStartReview()) { <button type="button" class="adm-btn primary" [disabled]="!!act.busy()" (click)="startReview()">بدء الدراسة</button> }
+    @if (canConfirm()) { <button type="button" class="adm-btn primary" [disabled]="!!act.busy()" (click)="openDialog('confirm')">تأكيد الحجز</button> }
+    @if (production(); as p) { <button type="button" class="adm-btn primary" [disabled]="!!act.busy()" (click)="produce()">{{ p.label }}</button> }
+    @if (canReject()) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="openDialog('reject')">رفض الطلب</button> }
+    @if (canCancel()) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="openDialog('cancel')">إلغاء</button> }
+  </adm-page-header>
+
+  @if (r.customerApprovedAt && canConfirm()) { <p class="adm-card" style="background:#e7f5ec;border-color:#2e7d4f"><strong>✅ العميل وافق على عرض السعر من الموقع</strong> — اضغط «تأكيد الحجز» لتثبيت الطلب.</p> }
+  @if (r.status === 'rejected' && r.rejectReason) { <p class="adm-card"><strong>سبب الرفض:</strong> {{ r.rejectReason }}</p> }
+  @if (r.status === 'cancelled') {
+    <p class="adm-card"><strong>اتلغى بواسطة {{ r.cancelledBy === 'admin' ? 'الإدارة' : 'العميل' }}</strong>@if (r.cancelReason) { — {{ r.cancelReason }} }</p>
+  }
+
+  <div class="adm-split">
+    <div class="adm-grid" style="grid-template-columns: minmax(0, 1fr)">
+      @if (quotable() || quotations().length) {
+        <adm-quotations-panel [requestId]="r._id" [quotations]="quotations()" [open]="quotable()" (changed)="refresh()" />
+      }
+      @if (showPayments()) {
+        <adm-payments-panel [requestId]="r._id" [agreedPrice]="r.agreedPrice!" [payments]="r.payments ?? []" (changed)="refresh()" />
+      }
+
+      <section class="adm-card">
+        <h2>بيانات المشروع</h2>
+        <dl class="adm-dl">
+          <div><dt>القطاع</dt><dd>{{ label(r.sectorSnapshot?.name) }}</dd></div>
+          @if (r.location) { <div><dt>المكان</dt><dd>{{ r.location.governorate }}@if (r.location.city) { - {{ r.location.city }} }@if (r.location.address) { <br />{{ r.location.address }} }</dd></div> }
+          @if (r.expectedBudget != null) { <div><dt>الميزانية المتوقعة</dt><dd class="adm-num">{{ money(r.expectedBudget) }}</dd></div> }
+          @if (r.notes) { <div><dt>ملاحظات العميل</dt><dd class="adm-pre">{{ r.notes }}</dd></div> }
+        </dl>
+        @if (answerRows().length) {
+          <h2>إجابات خاصة بالقطاع</h2>
+          <dl class="adm-dl">@for (row of answerRows(); track row.label) { <div><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div> }</dl>
+        }
+      </section>
+
+      @if (r.attachments?.length) {
+        <section class="adm-card">
+          <h2>المرفقات ({{ r.attachments?.length }})</h2>
+          <ul class="adm-timeline">
+            @for (a of r.attachments; track a._id) {
+              <li>
+                <a class="adm-link" [href]="a.url" target="_blank" rel="noopener noreferrer" style="color: var(--green); font-weight: 700">{{ a.originalName || a.url }}</a>
+                <small>{{ kindLabels[a.kind] }}@if (a.size) { · {{ size(a.size) }} }</small>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+
+    <div class="adm-grid" style="grid-template-columns: minmax(0, 1fr)">
+      <section class="adm-card">
+        <h2>العميل</h2>
+        <dl class="adm-dl">
+          <div><dt>الاسم</dt><dd>{{ r.contact?.name ?? r.user?.name }}</dd></div>
+          @if (r.contact?.phone ?? r.user?.phone; as phone) { <div><dt>التليفون</dt><dd dir="ltr"><a [href]="'tel:' + phone">{{ phone }}</a></dd></div> }
+          @if (r.contact?.email ?? r.user?.email; as mail) { <div><dt>الإيميل</dt><dd dir="ltr">{{ mail }}</dd></div> }
+          @if (r.submittedAt) { <div><dt>تاريخ الإرسال</dt><dd>{{ date(r.submittedAt) }}</dd></div> }
+          @if (r.agreedPrice != null) { <div><dt>السعر المتفق عليه</dt><dd class="adm-num">{{ money(r.agreedPrice) }}</dd></div> }
+          @if (r.estimatedDurationDays) { <div><dt>مدة التنفيذ</dt><dd>{{ r.estimatedDurationDays }} يوم</dd></div> }
+        </dl>
+      </section>
+
+      <adm-contact-log-panel [requestId]="r._id" [entries]="contactLog()" (changed)="refresh()" />
+
+      <section class="adm-card">
+        <h2>سجل الحالات</h2>
+        <ol class="adm-timeline">
+          @for (h of history(); track $index) {
+            <li>
+              <strong>{{ statusLabels[h.status] }}</strong>
+              <small>{{ date(h.at) }}@if ($any(h.by)?.name) { · {{ $any(h.by).name }} }</small>
+              @if (h.note) { <span>{{ h.note }}</span> }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  </div>
+
+  <adm-confirm [open]="dialog() === 'reject'" title="رفض الطلب" message="المصنع مش هيقدر ينفّذ المشروع ده. السبب هيظهر للعميل." tone="danger" confirmLabel="رفض الطلب"
+    reasonLabel="سبب الرفض" [reasonRequired]="true" [busy]="act.busy() === 'reject'" [error]="act.error()" (confirmed)="confirmDialog($event)" (closed)="closeDialog()" />
+  <adm-confirm [open]="dialog() === 'cancel'" title="إلغاء الطلب" tone="danger" confirmLabel="إلغاء الطلب"
+    reasonLabel="سبب الإلغاء (اختياري)" [busy]="act.busy() === 'cancel'" [error]="act.error()" (confirmed)="confirmDialog($event)" (closed)="closeDialog()" />
+  <adm-confirm [open]="dialog() === 'confirm'" title="تأكيد الحجز" message="هيتم تثبيت السعر والمدة من العرض اللي العميل وافق عليه، وبعدها تبدأ مراحل التنفيذ والدفعات."
+    confirmLabel="تأكيد الحجز" [busy]="act.busy() === 'confirm'" [error]="act.error()" (confirmed)="confirmDialog($event)" (closed)="closeDialog()" />
+  <adm-confirm [open]="dialog() === 'complete'" title="إكمال المشروع" message="تأكيد إن المشروع اتسلّم واكتمل؟ مفيش رجوع بعد كده."
+    confirmLabel="تم الإكمال" [busy]="act.busy() === 'complete'" [error]="act.error()" (confirmed)="confirmDialog($event)" (closed)="closeDialog()" />
+} @else if (view().status === 'error') {
+  <adm-page-header title="طلب التجهيز" [back]="listPath" backLabel="كل طلبات التجهيز" />
+  <adm-state kind="error" (retry)="load(false)" />
+} @else {
+  <adm-state kind="loading" />
+}

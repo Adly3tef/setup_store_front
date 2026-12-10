@@ -1,0 +1,67 @@
+<h2 class="title">{{ text.title }}</h2>
+
+@switch (state()) {
+  @case ('loading') { <p class="muted">...</p> }
+  @case ('forbidden') { <p class="card muted">{{ text.forbidden }}</p> }
+  @case ('error') { <p class="card err" role="alert">{{ text.loadError }} <button type="button" class="link" (click)="load()">{{ text.retry }}</button></p> }
+  @default {
+    @if (data(); as d) {
+      @if (!d.enabled || !d.code) {
+        <p class="card muted">{{ text.disabled }}</p>
+      } @else {
+        <section class="card code-card" aria-labelledby="code-title">
+          <h3 id="code-title">{{ text.codeTitle }}</h3>
+          <div class="code" dir="ltr">{{ d.code }}</div>
+          <p class="muted">{{ text.codeHint }}</p>
+          <div class="row">
+            <button type="button" class="btn" (click)="copy()">{{ copied() ? text.copied : text.copy }}</button>
+            @if (whatsapp(); as w) { <a class="btn ghost" [href]="w" target="_blank" rel="noopener noreferrer">{{ text.share }}</a> }
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="how-title">
+          <h3 id="how-title">{{ text.howTitle }}</h3>
+          <ol class="how">@for (s of how(); track $index) { <li>{{ s }}</li> }</ol>
+        </section>
+
+        @if (d.progress; as p) {
+          <section class="card" aria-labelledby="pg-title">
+            <h3 id="pg-title">{{ text.progressTitle }}</h3>
+            <div class="bar" role="progressbar" [attr.aria-valuenow]="percent()" aria-valuemin="0" aria-valuemax="100"><i [style.width.%]="percent()"></i></div>
+            <p class="line"><strong>{{ text.progress(done(), p.requiredCount) }}</strong>
+              <span class="muted">@if (p.toNextReward !== null) { {{ text.toNext(p.toNextReward) }} } @else { {{ text.maxed }} }</span></p>
+            @if (p.pendingCount) { <p class="muted">{{ text.pending(p.pendingCount) }}</p> }
+          </section>
+        }
+
+        <section class="card" aria-labelledby="rw-title">
+          <h3 id="rw-title">{{ text.rewardsTitle }}</h3>
+          @if (d.rewards?.length) {
+            <ul class="list">
+              @for (r of d.rewards; track r.code) {
+                <li>
+                  <div><strong dir="ltr">{{ r.code }}</strong><small class="muted">{{ discount(r) }} · {{ text.validUntil }} {{ day(r.expiresAt) }}</small></div>
+                  <span class="chip" [class]="r.status">{{ text.rewardStatus[r.status] }}</span>
+                </li>
+              }
+            </ul>
+          } @else { <p class="muted">{{ text.noRewards }}</p> }
+        </section>
+
+        <section class="card" aria-labelledby="iv-title">
+          <h3 id="iv-title">{{ text.invitesTitle }}</h3>
+          @if (d.invites?.length) {
+            <ul class="list">
+              @for (i of d.invites; track i._id) {
+                <li>
+                  <div><strong>{{ i.inviteeName || text.friend }}</strong><small class="muted">{{ day(i.createdAt) }}</small></div>
+                  <span class="chip" [class]="i.status">{{ text.inviteStatus[i.status] }}</span>
+                </li>
+              }
+            </ul>
+          } @else { <p class="muted">{{ text.noInvites }}</p> }
+        </section>
+      }
+    }
+  }
+}

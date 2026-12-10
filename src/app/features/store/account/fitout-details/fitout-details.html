@@ -1,0 +1,149 @@
+<a class="back" [routerLink]="listPath">› {{ text.back }}</a>
+
+@switch (state().status) {
+  @case ('loading') { <div class="skeleton" aria-busy="true" aria-label="جاري تحميل الطلب"></div> }
+  @case ('notFound') { <div class="state" role="status"><p>{{ text.notFound }}</p></div> }
+  @case ('error') { <div class="state" role="alert"><p>{{ text.error }}</p><button type="button" class="btn" (click)="retry()">{{ text.retry }}</button></div> }
+  @default {
+    @if (request(); as r) {
+      @if (justSent) { <p class="ok" role="status">{{ text.sent }}</p> }
+
+      <header class="head">
+        <div>
+          <p class="kicker">{{ text.reference }}</p>
+          <h2 dir="ltr">{{ r.referenceNumber }}</h2>
+          <p class="when">{{ label(r.sectorSnapshot?.name) }} @if (r.submittedAt) { · {{ text.submittedAt }}: {{ dateTime(r.submittedAt) }} }</p>
+        </div>
+        <app-fitout-status-badge [status]="r.status" />
+      </header>
+
+      @if (r.status === 'rejected') {
+        <p class="bad" role="status">{{ text.rejected }} @if (r.rejectReason) { <br /><span>{{ text.reason }}: {{ r.rejectReason }}</span> }</p>
+      } @else if (r.status === 'cancelled') {
+        <p class="bad" role="status">
+          {{ r.cancelledAt ? text.cancelledOn(dateTime(r.cancelledAt)) : 'اتلغى الطلب' }}
+          @if (r.cancelReason) { <br /><span>{{ text.reason }}: {{ r.cancelReason }}</span> }
+        </p>
+      }
+
+      @if (showSteps()) {
+        <ol class="steps" aria-label="مراحل الطلب">
+          @for (s of steps(); track s.step) {
+            <li [class.done]="s.done" [class.current]="s.current" [attr.aria-current]="s.current ? 'step' : null"><span class="dot" aria-hidden="true"></span>{{ s.label }}</li>
+          }
+        </ol>
+      }
+
+      @if (agreed()) {
+        <section class="card good" aria-labelledby="fd-agreed">
+          <h3 id="fd-agreed">{{ text.agreedTitle }}</h3>
+          <dl class="kv">
+            <div><dt>{{ text.agreedPrice }}</dt><dd>{{ money(r.agreedPrice!) }}</dd></div>
+            @if (r.estimatedDurationDays) { <div><dt>{{ text.duration }}</dt><dd>{{ text.days(r.estimatedDurationDays) }}</dd></div> }
+            @if (r.confirmedAt) { <div><dt>{{ text.confirmedAt }}</dt><dd>{{ date(r.confirmedAt) }}</dd></div> }
+          </dl>
+        </section>
+      }
+
+      <section class="card" aria-labelledby="fd-q">
+        <h3 id="fd-q">{{ text.quotations }}</h3>
+        @if (quotations().length === 0) {
+          <p class="muted">{{ text.noQuotations }}</p>
+        } @else {
+          <ul class="quotes">
+            @for (q of quotations(); track q._id) {
+              <li [class.live]="q.effectiveStatus === 'sent' || q.effectiveStatus === 'accepted'">
+                <div class="q-head">
+                  <strong>عرض رقم {{ q.version }}</strong>
+                  <span class="q-state" [class]="q.effectiveStatus">{{ quotationLabels[q.effectiveStatus] }}</span>
+                </div>
+                <dl class="kv">
+                  <div><dt>{{ text.price }}</dt><dd class="price">{{ money(q.price) }}</dd></div>
+                  <div><dt>{{ text.duration }}</dt><dd>{{ text.days(q.estimatedDurationDays) }}</dd></div>
+                  @if (q.validUntil) { <div><dt>{{ text.validUntil }}</dt><dd>{{ date(q.validUntil) }}</dd></div> }
+                </dl>
+                <p class="scope"><b>{{ text.scope }}:</b> {{ q.scopeOfWork }}</p>
+                @if (q.images?.length) {
+                  <div class="q-imgs">
+                    @for (img of q.images; track img._id) {
+                      <a [href]="img.url" target="_blank" rel="noopener" aria-label="تفاصيل العرض (فتح الصورة كاملة)"><img [src]="img.url" alt="تفاصيل عرض السعر" loading="lazy" /></a>
+                    }
+                  </div>
+                }
+                @if (q.effectiveStatus === 'accepted') { <p class="ok">✅ وافقت على العرض ده. هنتواصل معاك لتأكيد الحجز.</p> }
+                @if (q.effectiveStatus === 'sent') {
+                  @if (approveFor() === q._id) {
+                    <p class="muted">هتوافق على العرض بسعر {{ money(q.price) }}؟</p>
+                    @if (approveError()) { <p class="bad" role="alert">{{ approveError() }}</p> }
+                    <div class="q-actions">
+                      <button type="button" class="approve" [disabled]="approving()" (click)="approve(q._id)">{{ approving() ? 'جاري التسجيل...' : 'أيوه، موافق' }}</button>
+                      <button type="button" class="ghost" [disabled]="approving()" (click)="approveFor.set(null)">رجوع</button>
+                    </div>
+                  } @else {
+                    <button type="button" class="approve" (click)="approveError.set(null); approveFor.set(q._id)">موافق على العرض</button>
+                  }
+                }
+                @if (q.customerNotes) { <p class="scope"><b>{{ text.notes }}:</b> {{ q.customerNotes }}</p> }
+              </li>
+            }
+          </ul>
+          <p class="muted">للاستفسار قبل الموافقة، تواصل معانا بالتليفون. <a [routerLink]="contactPath">{{ text.contactUs }}</a></p>
+        }
+      </section>
+
+      <section class="card" aria-labelledby="fd-p">
+        <h3 id="fd-p">{{ text.project }}</h3>
+        <dl class="kv">
+          @if (r.location?.governorate) { <div><dt>الموقع</dt><dd>{{ r.location!.governorate }}، {{ r.location!.city }}@if (r.location!.address) { ، {{ r.location!.address }} }</dd></div> }
+          @if (r.expectedBudget) { <div><dt>الميزانية المتوقعة</dt><dd>{{ money(r.expectedBudget) }}</dd></div> }
+          @for (a of answerRows(); track a.label) { <div><dt>{{ a.label }}</dt><dd>{{ a.value }}</dd></div> }
+        </dl>
+        @if (r.notes) { <p class="scope"><b>{{ text.notes }}:</b> {{ r.notes }}</p> }
+      </section>
+
+      @if (r.attachments?.length) {
+        <section class="card" aria-labelledby="fd-a">
+          <h3 id="fd-a">{{ text.attachments }}</h3>
+          <ul class="files">
+            @for (f of r.attachments!; track f._id) {
+              <li>
+                <a [href]="f.url" target="_blank" rel="noopener noreferrer">
+                  <span class="thumb">@if (f.resourceType === 'image') { <img [src]="f.url" [alt]="f.originalName ?? ''" loading="lazy" /> } @else { <span class="doc">{{ (f.originalName ?? '').split('.').pop() }}</span> }</span>
+                  <span class="fmeta"><strong dir="ltr">{{ f.originalName }}</strong><small>{{ kindLabels[f.kind] }} · {{ size(f.size) }}</small></span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="card" aria-labelledby="fd-c">
+        <h3 id="fd-c">{{ text.contact }}</h3>
+        <dl class="kv">
+          @if (r.contact?.name) { <div><dt>الاسم</dt><dd>{{ r.contact!.name }}</dd></div> }
+          @if (r.contact?.phone) { <div><dt>الموبايل</dt><dd dir="ltr">{{ r.contact!.phone }}</dd></div> }
+          @if (r.contact?.email) { <div><dt>الإيميل</dt><dd dir="ltr">{{ r.contact!.email }}</dd></div> }
+        </dl>
+      </section>
+
+      @if (canCancel()) {
+        <section class="card" aria-label="إلغاء الطلب">
+          @if (!confirming()) {
+            <button type="button" class="cancel-btn" (click)="askCancel()">{{ text.cancel }}</button>
+          } @else {
+            <p class="ask">{{ text.cancelConfirm }}</p>
+            <label class="reason-label" for="fd-reason">{{ text.cancelReason }}</label>
+            <textarea id="fd-reason" rows="3" [formControl]="reason" [attr.maxlength]="maxReason"></textarea>
+            @if (cancelError(); as message) { <p class="alert" role="alert">{{ message }}</p> }
+            <div class="actions">
+              <button type="button" class="cancel-btn solid" [disabled]="cancelling()" (click)="confirmCancel()">{{ cancelling() ? text.cancelling : text.cancelYes }}</button>
+              <button type="button" class="ghost" [disabled]="cancelling()" (click)="dismissCancel()">{{ text.cancelNo }}</button>
+            </div>
+          }
+        </section>
+      } @else if (r.status === 'confirmed' || r.status === 'in_production' || r.status === 'ready') {
+        <p class="muted">{{ text.cantCancel }}</p>
+      }
+    }
+  }
+}

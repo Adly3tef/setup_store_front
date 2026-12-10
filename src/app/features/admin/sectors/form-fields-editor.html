@@ -1,0 +1,72 @@
+<div class="adm-ffs">
+  @for (g of fields().controls; track g; let i = $index) {
+    <fieldset class="adm-ff" [formGroup]="g">
+      <legend>
+        حقل {{ i + 1 }}
+      </legend>
+      <div class="adm-ff-head">
+        <button type="button" class="adm-btn" [disabled]="i === 0" (click)="move(i, -1)" aria-label="لفوق">▲</button>
+        <button type="button" class="adm-btn" [disabled]="i === fields().length - 1" (click)="move(i, 1)" aria-label="لتحت">▼</button>
+        <button type="button" class="adm-btn danger" (click)="remove(i)">حذف الحقل</button>
+      </div>
+      <div class="adm-row">
+        <label class="adm-field">
+          <span>اسم الحقل (عربي)</span>
+          <input type="text" formControlName="labelAr" maxlength="100" placeholder="مثال: عدد الكراسي" />
+          @if (g.controls.labelAr.touched && !g.controls.labelAr.value.trim()) { <span class="adm-error">مطلوب</span> }
+        </label>
+        <label class="adm-field">
+          <span>بالإنجليزي <small class="adm-hint">(اختياري)</small></span>
+          <input type="text" formControlName="labelEn" maxlength="100" dir="ltr" />
+        </label>
+        <label class="adm-field">
+          <span>النوع</span>
+          <select formControlName="fieldType">
+            @for (t of types; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+          </select>
+        </label>
+      </div>
+      <div class="adm-row">
+        <label class="adm-field">
+          <span>المفتاح (key) <small class="adm-hint">إنجليزي، بيحفظ بيه الإجابة</small></span>
+          <input type="text" formControlName="key" dir="ltr" />
+          @if (g.controls.key.touched && badKey(g)) { <span class="adm-error">يبدأ بحرف صغير، وحروف وأرقام و _ بس</span> }
+        </label>
+        <label class="adm-check"><input type="checkbox" formControlName="isRequired" /> إجباري</label>
+      </div>
+
+      @switch (g.controls.fieldType.value) {
+        @case ('number') {
+          <div class="adm-row">
+            <label class="adm-field"><span>أقل قيمة</span><input type="number" step="any" formControlName="min" /></label>
+            <label class="adm-field"><span>أكبر قيمة</span><input type="number" step="any" formControlName="max" /></label>
+            <label class="adm-check"><input type="checkbox" formControlName="isInteger" /> رقم صحيح بس</label>
+          </div>
+        }
+        @case ('text') { <label class="adm-field"><span>أقصى عدد حروف</span><input type="number" min="1" max="2000" formControlName="maxLength" /></label> }
+        @case ('textarea') { <label class="adm-field"><span>أقصى عدد حروف</span><input type="number" min="1" max="2000" formControlName="maxLength" /></label> }
+      }
+
+      @if (hasOptions(g.controls.fieldType.value)) {
+        <div class="adm-opts">
+          <strong>الاختيارات</strong>
+          @for (o of g.controls.options.controls; track o; let j = $index) {
+            <div class="adm-bl-row" [formGroup]="o">
+              <input type="text" formControlName="labelAr" maxlength="100" placeholder="الاسم (عربي)" [attr.aria-label]="'اختيار ' + (j + 1) + ' عربي'" />
+              <input type="text" formControlName="value" maxlength="100" dir="ltr" placeholder="value" [attr.aria-label]="'قيمة اختيار ' + (j + 1)" />
+              <button type="button" class="adm-btn danger" (click)="removeOption(g, j)" [attr.aria-label]="'حذف اختيار ' + (j + 1)">×</button>
+            </div>
+          }
+          <div class="adm-actions" style="justify-content: flex-start">
+            <button type="button" class="adm-btn" [disabled]="g.controls.options.length >= 50" (click)="addOption(g)">+ اختيار</button>
+          </div>
+        </div>
+      }
+    </fieldset>
+  } @empty {
+    <p class="adm-muted">مفيش حقول. العميل هيملا البيانات العامة بس.</p>
+  }
+  <div class="adm-actions" style="justify-content: flex-start">
+    <button type="button" class="adm-btn" [disabled]="fields().length >= 40" (click)="add()">+ إضافة حقل</button>
+  </div>
+</div>

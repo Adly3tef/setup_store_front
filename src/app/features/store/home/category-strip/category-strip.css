@@ -1,0 +1,40 @@
+:host { display: block; min-width: 0; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.25rem, 2vw, 1.6rem); font-weight: 700; color: var(--ink); }
+.all { font-size: 14px; font-weight: 700; color: var(--green); }
+.all span { display: inline-block; transition: transform 0.2s; }
+.all:hover span { transform: translateX(-3px); }
+
+/* دسكتوب: شبكة. موبايل: صف بيتسحب أفقي */
+ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+li { min-width: 0; }
+
+.tile { display: flex; flex-direction: column; overflow: hidden; background: var(--white); border: 1px solid #e6e3dc; border-radius: 14px; box-shadow: 0 1px 4px rgb(40 30 10 / 0.05); transition: box-shadow 0.3s, transform 0.3s, border-color 0.3s; }
+@media (hover: hover) { .tile:hover { border-color: #cfc9ba; box-shadow: 0 12px 26px rgb(40 30 10 / 0.13); transform: translateY(-4px); } }
+.tile:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+
+.pic { position: relative; display: grid; place-items: center; aspect-ratio: 1 / 0.9; overflow: hidden; background: #ece6da; isolation: isolate; }
+/* الصورة بتملا التايل كله (cover) عشان كل الصور تبان بنفس الحجم من غير فراغات */
+.pic .ph { position: absolute; inset: 0; opacity: 0; transition: opacity 0.9s ease; overflow: hidden; } /* opacity بس: الـtransform الطويل كان بيعمل repaint مستمر وبيتقّل الموقع */
+.pic .ph.on { opacity: 1; }
+.pic { background: #f6f3ee; }
+.pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 3%; box-sizing: border-box; mix-blend-mode: multiply; }
+.init { font-family: var(--font-display); font-size: 2.4rem; font-weight: 700; color: var(--green); }
+.pic::after { content: ''; position: absolute; inset-inline: 0; inset-block-end: 0; height: 34%; z-index: 1; background: linear-gradient(to top, rgb(0 0 0 / 0.3), transparent); pointer-events: none; }
+.bars { position: absolute; inset-inline: 0; inset-block-end: 9px; z-index: 2; display: flex; justify-content: center; gap: 4px; }
+.bars i { width: 12px; height: 3px; border-radius: 2px; background: rgb(255 255 255 / 0.45); transition: background 0.4s; } /* مفيش transition على width: بيعمل layout مستمر */
+.bars i.on { background: #fff; }
+
+.nm { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; font-size: 15px; font-weight: 700; line-height: 1.4; color: var(--ink); }
+.arr { color: var(--green); transition: transform 0.25s; }
+.tile:hover .arr { transform: translateX(-4px); }
+
+@media (max-width: 640px) {
+  ul { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 16px 12px; margin-inline: -16px; scrollbar-width: none; overscroll-behavior-x: contain; }
+  ul::-webkit-scrollbar { display: none; }
+  li { flex: 0 0 44%; scroll-snap-align: start; }
+  .nm { padding: 10px 12px; font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pic .ph, .tile, .arr, .bars i, .all span { transition: none; }
+}

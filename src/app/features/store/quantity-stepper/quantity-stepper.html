@@ -1,0 +1,5 @@
+<div class="stepper" role="group" [attr.aria-label]="label() ? 'الكمية: ' + label() : 'الكمية'">
+  <button type="button" (click)="step(-1)" [disabled]="disabled() || value() <= 1" aria-label="تقليل الكمية">−</button>
+  <output aria-live="polite">{{ value() }}</output>
+  <button type="button" (click)="step(1)" [disabled]="disabled() || value() >= max()" aria-label="زيادة الكمية">+</button>
+</div>

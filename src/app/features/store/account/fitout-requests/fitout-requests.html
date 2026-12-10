@@ -1,0 +1,45 @@
+<section aria-labelledby="fr-title">
+  <div class="top">
+    <h2 id="fr-title">طلبات التجهيز</h2>
+    <a class="new" [routerLink]="startPath">+ طلب جديد</a>
+  </div>
+
+  <nav class="chips" aria-label="تصفية الطلبات بالحالة">
+    <a class="chip" [routerLink]="listPath" [queryParams]="filterParams(undefined)" [class.on]="!query().status" [attr.aria-current]="!query().status ? 'true' : null">الكل</a>
+    @for (f of filters; track f.value) {
+      <a class="chip" [routerLink]="listPath" [queryParams]="filterParams(f.value)" [class.on]="query().status === f.value" [attr.aria-current]="query().status === f.value ? 'true' : null">{{ f.label }}</a>
+    }
+  </nav>
+
+  @switch (state().status) {
+    @case ('loading') { <div class="skeletons" aria-busy="true" aria-label="جاري التحميل"> @for (i of [1, 2, 3]; track i) { <div class="sk"></div> } </div> }
+    @case ('error') { <div class="state" role="alert"><p>حصلت مشكلة في تحميل الطلبات.</p><button type="button" class="btn" (click)="retry()">إعادة المحاولة</button></div> }
+    @default {
+      @if (ready(); as r) {
+        @if (r.items.length === 0) {
+          <div class="state" role="status">
+            <p>{{ query().status ? 'مفيش طلبات بالحالة دي.' : 'لسه معندكش طلبات تجهيز.' }}</p>
+            @if (!query().status) { <a class="btn" [routerLink]="startPath">ابدأ طلب تجهيز</a> }
+          </div>
+        } @else {
+          <ul class="list">
+            @for (i of r.items; track i._id) {
+              <li>
+                <a class="item" [routerLink]="link(i)">
+                  <div class="row">
+                    <strong dir="ltr">{{ i.referenceNumber ?? 'مسودة' }}</strong>
+                    <app-fitout-status-badge [status]="i.status" />
+                  </div>
+                  <p class="name">{{ label(i.sectorSnapshot?.name) }}</p>
+                  <p class="meta">@if (i.location?.governorate) { {{ i.location!.governorate }}@if (i.location!.city) { - {{ i.location!.city }} } · }{{ date(i.submittedAt ?? i.createdAt) }}</p>
+                  @if (i.status === 'draft') { <span class="go">كمّل الطلب ‹</span> }
+                </a>
+              </li>
+            }
+          </ul>
+          <app-pagination [page]="query().page" [pages]="r.meta.pages" />
+        }
+      }
+    }
+  }
+</section>

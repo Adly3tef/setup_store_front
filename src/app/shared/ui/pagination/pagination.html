@@ -1,0 +1,21 @@
+@if (pages() > 1) {
+  <nav aria-label="الصفحات">
+    @if (page() > 1) {
+      <a class="step" routerLink="." [queryParams]="params(page() - 1)" queryParamsHandling="merge" rel="prev">السابق</a>
+    }
+
+    @for (n of items(); track $index) {
+      @if (n === null) {
+        <span class="gap" aria-hidden="true">…</span>
+      } @else {
+        <a class="num" routerLink="." [queryParams]="params(n)" queryParamsHandling="merge"
+           [class.current]="n === page()" [attr.aria-current]="n === page() ? 'page' : null"
+           [attr.aria-label]="'صفحة ' + n">{{ n }}</a>
+      }
+    }
+
+    @if (page() < pages()) {
+      <a class="step" routerLink="." [queryParams]="params(page() + 1)" queryParamsHandling="merge" rel="next">التالي</a>
+    }
+  </nav>
+}

@@ -1,0 +1,45 @@
+<adm-page-header title="الكوبونات" subtitle="أكواد الخصم اللي العملاء بيستخدموها في السلة">
+  <a class="adm-btn primary" [routerLink]="paths.newCoupon">+ كوبون جديد</a>
+</adm-page-header>
+
+<div class="adm-filters">
+  <adm-search placeholder="كود الكوبون" [value]="filters()['q'] || ''" (searched)="list.setFilters({ q: $event })" />
+  <select class="adm-select" aria-label="المصدر" (change)="onSource($event)">
+    <option value="" [selected]="!filters()['source']">كوبونات الإدارة</option>
+    <option value="referral_reward" [selected]="filters()['source'] === 'referral_reward'">مكافآت الإحالة</option>
+  </select>
+  <select class="adm-select" aria-label="الحالة" (change)="onActive($event)">
+    <option value="" [selected]="!filters()['isActive']">الكل</option>
+    <option value="true" [selected]="filters()['isActive'] === 'true'">مفعّل</option>
+    <option value="false" [selected]="filters()['isActive'] === 'false'">متوقف</option>
+  </select>
+</div>
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>الكود</th><th>الخصم</th><th>الحد الأدنى</th><th>الاستخدام</th><th>الصلاحية</th><th>الحالة</th></tr></thead>
+        <tbody>
+          @for (c of page.items; track c._id) {
+            <tr>
+              <td data-label="الكود"><a class="adm-link" [routerLink]="paths.coupon(c._id)" dir="ltr">{{ c.code }}</a>@if (c.description) { <br /><small class="adm-muted">{{ c.description }}</small> }</td>
+              <td data-label="الخصم" class="adm-num">{{ discount(c) }}</td>
+              <td data-label="الحد الأدنى" class="adm-num">{{ c.minOrderValue ? money(c.minOrderValue) : '—' }}</td>
+              <td data-label="الاستخدام" class="adm-num">{{ usage(c) }}</td>
+              <td data-label="الصلاحية">{{ c.startsAt ? day(c.startsAt) : '…' }} ← {{ c.expiresAt ? day(c.expiresAt) : 'مفتوح' }}</td>
+              <td data-label="الحالة"><span [class]="'adm-chip ' + tones[c.status]">{{ labels[c.status] }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else {
+    <adm-state kind="empty" message="مفيش كوبونات." />
+  }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else {
+  <adm-state kind="loading" />
+}

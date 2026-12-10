@@ -1,0 +1,116 @@
+<section class="adm-card">
+  <div class="adm-card-head">
+    <h2>عروض الأسعار</h2>
+    @if (canCreate() && !editing()) { <button type="button" class="adm-btn primary" (click)="startNew()">+ عرض سعر جديد</button> }
+  </div>
+
+  @if (hasAccepted() && open()) {
+    <p class="adm-muted">العميل وافق على عرض. أكّد الحجز من أعلى الصفحة، أو اسحب العرض لو عايز تبعت نسخة جديدة.</p>
+  }
+
+  @if (editing()) {
+    <form class="adm-form" [formGroup]="form" (ngSubmit)="save()">
+      <div class="adm-row">
+        <label class="adm-field">
+          <span>السعر (جنيه)</span>
+          <input type="number" min="1" step="any" inputmode="decimal" formControlName="price" />
+          @if (form.controls.price.touched && form.controls.price.invalid) { <span class="adm-error">أدخل سعر صحيح</span> }
+        </label>
+        <label class="adm-field">
+          <span>مدة التنفيذ (يوم)</span>
+          <input type="number" min="1" max="1000" step="1" inputmode="numeric" formControlName="estimatedDurationDays" />
+          @if (form.controls.estimatedDurationDays.touched && form.controls.estimatedDurationDays.invalid) { <span class="adm-error">من 1 إلى 1000 يوم</span> }
+        </label>
+        <label class="adm-field">
+          <span>صلاحية العرض (يوم)</span>
+          <input type="number" min="1" max="90" step="1" inputmode="numeric" formControlName="validityDays" />
+          @if (form.controls.validityDays.invalid) { <span class="adm-error">من 1 إلى 90 يوم</span> }
+        </label>
+      </div>
+      <label class="adm-field">
+        <span>نطاق العمل</span>
+        <textarea rows="5" maxlength="3000" formControlName="scopeOfWork" placeholder="اللي هيتم تنفيذه بالتفصيل..."></textarea>
+        @if (form.controls.scopeOfWork.touched && form.controls.scopeOfWork.invalid) { <span class="adm-error">اكتب نطاق العمل (5 حروف على الأقل)</span> }
+      </label>
+      <label class="adm-field">
+        <span>ملاحظات للعميل <small class="adm-hint">(بيشوفها)</small></span>
+        <textarea rows="2" maxlength="1000" formControlName="customerNotes"></textarea>
+      </label>
+      <label class="adm-field">
+        <span>ملاحظة داخلية <small class="adm-hint">(الأدمن بس)</small></span>
+        <textarea rows="2" maxlength="1000" formControlName="internalNote"></textarea>
+      </label>
+      @if (act.error()) { <p class="adm-error" role="alert">{{ act.error() }}</p> }
+      <div class="adm-actions">
+        <button type="button" class="adm-btn" (click)="cancelEdit()" [disabled]="!!act.busy()">إلغاء</button>
+        <button type="submit" class="adm-btn primary" [disabled]="!!act.busy()">{{ act.busy() === 'save' ? 'جاري الحفظ...' : 'حفظ كمسودة' }}</button>
+      </div>
+    </form>
+  }
+
+  @for (q of quotations(); track q._id) {
+    <article class="adm-card" style="background: var(--cream)">
+      <div class="adm-card-head">
+        <h2>النسخة {{ q.version }}</h2>
+        <span class="adm-chip" [class]="'adm-chip ' + tones[status(q)]">{{ statusLabels[status(q)] }}</span>
+      </div>
+      <dl class="adm-dl">
+        <div><dt>السعر</dt><dd class="adm-num">{{ money(q.price) }}</dd></div>
+        <div><dt>مدة التنفيذ</dt><dd>{{ q.estimatedDurationDays }} يوم</dd></div>
+        @if (q.validUntil) { <div><dt>صالح حتى</dt><dd>{{ day(q.validUntil) }}</dd></div> }
+        @else if (q.validityDays) { <div><dt>الصلاحية</dt><dd>{{ q.validityDays }} يوم من الإرسال</dd></div> }
+        @if (q.sentAt) { <div><dt>أُرسل في</dt><dd>{{ date(q.sentAt) }}</dd></div> }
+      </dl>
+      @if (q.customerApprovedAt) { <p class="adm-card" style="background:#e7f5ec;border-color:#2e7d4f"><strong>✅ العميل وافق على العرض من الموقع</strong> — {{ date(q.customerApprovedAt) }}</p> }
+      <p class="adm-pre">{{ q.scopeOfWork }}</p>
+      @if (q.images?.length || q.status === 'draft') {
+        <div class="q-imgs">
+          @for (img of q.images ?? []; track img._id) {
+            <figure>
+              <a [href]="img.url" target="_blank" rel="noopener"><img [src]="img.url" alt="تفاصيل العرض" loading="lazy" /></a>
+              @if (q.status === 'draft') { <button type="button" class="adm-btn sm danger" [disabled]="!!act.busy()" (click)="removeImage(q, img._id)">حذف</button> }
+            </figure>
+          }
+        </div>
+        @if (q.status === 'draft' && (q.images?.length ?? 0) < 5) {
+          <label class="adm-field">
+            <span>صورة بتفاصيل العرض <small class="adm-hint">(العميل هيشوفها — حتى 5 صور، JPG/PNG/WEBP)</small></span>
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple [disabled]="!!act.busy()" (change)="upload(q, $event)" />
+          </label>
+        }
+      }
+      @if (q.customerNotes) { <p><strong>للعميل:</strong> <span class="adm-pre">{{ q.customerNotes }}</span></p> }
+      @if (q.internalNote) { <p class="adm-muted"><strong>داخلي:</strong> <span class="adm-pre">{{ q.internalNote }}</span></p> }
+      @if (q.rejectReason) { <p class="adm-muted"><strong>سبب الرفض:</strong> {{ q.rejectReason }}</p> }
+      @if (q.withdrawReason) { <p class="adm-muted"><strong>سبب السحب:</strong> {{ q.withdrawReason }}</p> }
+
+      @if (open()) {
+        <div class="adm-actions" style="justify-content: flex-start">
+          @switch (q.status) {
+            @case ('draft') {
+              <button type="button" class="adm-btn primary" [disabled]="!!act.busy() || !!editing()" (click)="ask('send', q)">إرسال للعميل</button>
+              <button type="button" class="adm-btn" [disabled]="!!act.busy() || !!editing()" (click)="startEdit(q)">تعديل</button>
+              <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="ask('delete', q)">حذف</button>
+            }
+            @case ('sent') {
+              @if (status(q) === 'sent') { <button type="button" class="adm-btn primary" [disabled]="!!act.busy()" (click)="ask('accept', q)">العميل وافق</button> }
+              <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="ask('reject', q)">العميل رفض</button>
+              <button type="button" class="adm-btn" [disabled]="!!act.busy()" (click)="ask('withdraw', q)">سحب العرض</button>
+            }
+            @case ('accepted') {
+              <button type="button" class="adm-btn" [disabled]="!!act.busy()" (click)="ask('withdraw', q)">سحب الموافقة والعرض</button>
+            }
+          }
+        </div>
+      }
+    </article>
+  } @empty {
+    @if (!editing()) { <p class="adm-muted">مفيش عروض أسعار لسه.</p> }
+  }
+</section>
+
+@if (dialog(); as d) {
+  <adm-confirm [open]="true" [title]="d.title" [message]="d.message" [confirmLabel]="d.label" [tone]="d.tone"
+    [reasonLabel]="d.reason ?? ''" [reasonRequired]="!!d.reasonRequired" [busy]="!!act.busy()" [error]="act.error()"
+    (confirmed)="confirm($event)" (closed)="closeDialog()" />
+}

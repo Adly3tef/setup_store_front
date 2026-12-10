@@ -1,0 +1,38 @@
+<adm-page-header title="الموظفين" subtitle="لتعيين موظف: افتح العميل واضغط تعيين كموظف">
+  <a class="adm-btn" [routerLink]="paths.users" [queryParams]="{ role: 'employee' }">إدارة الحسابات</a>
+</adm-page-header>
+
+<div class="adm-filters">
+  <adm-search placeholder="اسم / موبايل / إيميل" [value]="filters()['q'] || ''" (searched)="list.setFilters({ q: $event })" />
+  <select class="adm-select" aria-label="الحالة" (change)="onActive($event)">
+    <option value="" [selected]="!filters()['isActive']">الكل</option>
+    <option value="true" [selected]="filters()['isActive'] === 'true'">شغّال</option>
+    <option value="false" [selected]="filters()['isActive'] === 'false'">موقوف</option>
+  </select>
+</div>
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>الموظف</th><th>الموبايل</th><th>العمليات</th><th>القطع</th><th>صافي المبيعات</th><th>آخر بيع</th><th>الحالة</th></tr></thead>
+        <tbody>
+          @for (e of page.items; track e._id) {
+            <tr>
+              <td data-label="الموظف"><a class="adm-link" [routerLink]="paths.employee(e._id)">{{ e.name }}</a><br /><small class="adm-muted" dir="ltr">{{ e.email }}</small></td>
+              <td data-label="الموبايل" dir="ltr" class="adm-num">{{ e.phone || '—' }}</td>
+              <td data-label="العمليات" class="adm-num">{{ e.stats.sales }}</td>
+              <td data-label="القطع" class="adm-num">{{ e.stats.pieces }}</td>
+              <td data-label="الصافي" class="adm-num">{{ money(e.stats.amount) }}</td>
+              <td data-label="آخر بيع">{{ e.stats.lastSaleAt ? when(e.stats.lastSaleAt) : '—' }}</td>
+              <td data-label="الحالة"><span [class]="'adm-chip ' + (e.isActive ? 'good' : 'bad')">{{ e.isActive ? 'شغّال' : 'موقوف' }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else { <adm-state kind="empty" message="مفيش موظفين." /> }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else { <adm-state kind="loading" /> }

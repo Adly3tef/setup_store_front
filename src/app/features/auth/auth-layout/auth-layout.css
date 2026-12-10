@@ -1,0 +1,96 @@
+/* الإطار العام لصفحات الدخول/التسجيل: الكارت + الجانب البصري (الكرسي/الكنبة) + حركة التبديل.
+   ستايل الفورمات نفسها في login/ و register/ و auth-form.css */
+:host { display: block; }
+
+.page {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  overflow: hidden;
+  color: var(--ink);
+  background: #d8d4c8;
+}
+
+/* بقع لون ناعمة في الخلفية */
+.orb { position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.3; pointer-events: none; }
+.o1 { width: 380px; height: 380px; background: #b9c4ae; top: -120px; inset-inline-end: -80px; }
+.o2 { width: 320px; height: 320px; background: #d6c3a2; bottom: -120px; inset-inline-start: -60px; }
+
+/* ===== الكارت ===== */
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 840px;
+  direction: ltr; /* الحركة بتتحسب شمال/يمين، والمحتوى نفسه RTL */
+  background: var(--paper);
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(90, 85, 65, 0.16);
+  box-shadow:
+    0 1px 2px rgba(45, 42, 30, 0.08),
+    0 8px 16px rgba(45, 42, 30, 0.08),
+    0 24px 48px -8px rgba(45, 42, 30, 0.2),
+    0 48px 90px -20px rgba(45, 42, 30, 0.22);
+  animation: pop 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes pop { from { opacity: 0; transform: translateY(24px) scale(0.97); } }
+
+.art {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 40%;
+  z-index: 2;
+  overflow: hidden;
+  background: linear-gradient(180deg, #dcd9cd 0%, #cfccbe 100%);
+  transition: transform 0.85s var(--ease);
+}
+.forms {
+  margin-left: 40%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 620px;
+  transition: transform 0.85s var(--ease);
+}
+.is-login .art { transform: translateX(150%); }
+.is-login .forms { transform: translateX(-66.67%); }
+
+/* ===== الجانب البصري ===== */
+/* هالة ضوء ثابتة وناعمة ورا القطعة */
+.art::before {
+  content: ''; position: absolute; left: 50%; top: 48%; width: 90%; aspect-ratio: 1; border-radius: 50%;
+  transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(circle, rgba(238, 235, 226, 0.8), rgba(238, 235, 226, 0) 65%);
+}
+
+.stage {
+  z-index: 1;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  cursor: grab; touch-action: pan-y; opacity: 0; transition: opacity 0.8s ease;
+}
+.stage:active { cursor: grabbing; }
+.stage.ready { opacity: 1; }
+
+.art-top { position: absolute; top: 20px; inset-inline: 20px; z-index: 1; pointer-events: none; }
+.pill .ico { stroke: var(--gold-dark); }
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 16px; border-radius: 999px;
+  border: 1.5px solid var(--gold); background: rgba(232, 229, 220, 0.85);
+  color: var(--gold-dark); font-weight: 700; font-size: 0.95rem;
+  font-family: var(--font-display); backdrop-filter: blur(4px);
+}
+
+/* ===== موبايل: الصورة فوق والفورم تحت ===== */
+@media (max-width: 860px) {
+  .art { position: relative; width: 100%; height: 250px; transform: none !important; }
+  .forms { margin-left: 0; transform: none !important; min-height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card { animation: none !important; }
+  .art, .forms, .stage { transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}

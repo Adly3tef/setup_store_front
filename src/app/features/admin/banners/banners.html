@@ -1,0 +1,120 @@
+<adm-page-header title="بانرات الرئيسية" subtitle="الصور الكبيرة اللي بتظهر فوق الصفحة الرئيسية. البانر بيظهر بس لو مفعّل وله صورة وفي ميعاده.">
+  <button type="button" class="adm-btn primary" (click)="startNew()">+ بانر جديد</button>
+</adm-page-header>
+
+@if (items(); as list) {
+  <div class="adm-split">
+    <section class="adm-card">
+      <h2>البانرات ({{ list.length }})</h2>
+      @if (list.length) {
+        <ul class="adm-list">
+          @for (b of list; track b._id; let i = $index) {
+            <li [class.sel]="editing()?._id === b._id">
+              <span class="adm-thumb wide">@if (b.image) { <img [src]="b.image.url" alt="" loading="lazy" /> } @else { <svg class="ico" aria-hidden="true"><use href="#i-store" /></svg> }</span>
+              <span class="adm-grow">
+                <strong>{{ label(b.title) }}</strong>
+                <span class="adm-chips">
+                  @if (b.isLive) { <span class="adm-chip good">ظاهر الآن</span> } @else { <span class="adm-chip bad">{{ whyHidden(b) }}</span> }
+                  @if (b.startsAt || b.endsAt) { <span class="adm-chip">{{ b.startsAt ? day(b.startsAt) : '…' }} ← {{ b.endsAt ? day(b.endsAt) : '…' }}</span> }
+                </span>
+              </span>
+              <span class="adm-row-actions">
+                <button type="button" class="adm-btn" [disabled]="i === 0 || !!act.busy()" (click)="move(i, -1)" aria-label="لفوق">▲</button>
+                <button type="button" class="adm-btn" [disabled]="i === list.length - 1 || !!act.busy()" (click)="move(i, 1)" aria-label="لتحت">▼</button>
+                <button type="button" class="adm-btn" (click)="startEdit(b)">تعديل</button>
+              </span>
+            </li>
+          }
+        </ul>
+      } @else { <p class="adm-muted">مفيش بانرات لسه.</p> }
+    </section>
+
+    @if (mode().kind !== 'closed') {
+      <section class="adm-card adm-sticky">
+        <div class="adm-card-head">
+          <h2>{{ mode().kind === 'new' ? 'بانر جديد' : 'تعديل البانر' }}</h2>
+          <button type="button" class="adm-btn" (click)="close()">إغلاق</button>
+        </div>
+        <form class="adm-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <label class="adm-field">
+            <span>العنوان بالعربي</span>
+            <input type="text" formControlName="titleAr" maxlength="120" />
+            @if (form.controls.titleAr.touched && form.controls.titleAr.invalid) { <span class="adm-error">العنوان مطلوب (حرفين على الأقل)</span> }
+          </label>
+          <label class="adm-field"><span>العنوان بالإنجليزي <small class="adm-hint">(اختياري)</small></span><input type="text" formControlName="titleEn" maxlength="120" dir="ltr" /></label>
+          <label class="adm-field"><span>سطر فرعي بالعربي <small class="adm-hint">(اختياري)</small></span><input type="text" formControlName="subtitleAr" maxlength="200" /></label>
+          <label class="adm-field"><span>سطر فرعي بالإنجليزي <small class="adm-hint">(اختياري)</small></span><input type="text" formControlName="subtitleEn" maxlength="200" dir="ltr" /></label>
+          <div class="adm-row">
+            <label class="adm-field"><span>نص الزرار بالعربي <small class="adm-hint">(اختياري)</small></span><input type="text" formControlName="buttonAr" maxlength="40" /></label>
+            <label class="adm-field"><span>نص الزر بالإنجليزي <small class="adm-hint">(اختياري)</small></span><input type="text" formControlName="buttonEn" maxlength="40" dir="ltr" /></label>
+          </div>
+          <label class="adm-field">
+            <span>الزرار بيودّي على</span>
+            <select formControlName="linkType">
+              @for (t of linkTypes; track t.value) { <option [value]="t.value">{{ t.label }}</option> }
+            </select>
+          </label>
+          @switch (linkType()) {
+            @case ('category') {
+              <label class="adm-field"><span>القسم</span>
+                <select formControlName="linkValue"><option value="">— اختر —</option>@for (o of categories(); track o.value) { <option [value]="o.value">{{ o.label }}</option> }</select>
+              </label>
+            }
+            @case ('sector') {
+              <label class="adm-field"><span>القطاع</span>
+                <select formControlName="linkValue"><option value="">— اختر —</option>@for (o of sectors(); track o.value) { <option [value]="o.value">{{ o.label }}</option> }</select>
+              </label>
+            }
+            @case ('fitout') {
+              <label class="adm-field"><span>القطاع <small class="adm-hint">(اختياري)</small></span>
+                <select formControlName="linkValue"><option value="">— أي قطاع —</option>@for (o of sectors(); track o.value) { <option [value]="o.value">{{ o.label }}</option> }</select>
+              </label>
+            }
+            @case ('product') {
+              <label class="adm-field"><span>slug المنتج</span><input type="text" formControlName="linkValue" dir="ltr" /><span class="adm-hint">{{ linkHint() }}</span></label>
+            }
+            @case ('url') {
+              <label class="adm-field"><span>الرابط</span><input type="text" formControlName="linkValue" dir="ltr" placeholder="/products أو https://..." /><span class="adm-hint">{{ linkHint() }}</span></label>
+            }
+          }
+          <fieldset class="adm-schedule">
+            <legend>⏰ مواعيد ظهور البانر</legend>
+            <p class="adm-hint">سيبهم فاضيين = البانر ظاهر على طول (طول ما هو مفعّل). حدد تاريخ ووقت عشان يظهر ويختفي تلقائي.</p>
+            <div class="adm-row">
+              <label class="adm-field"><span>يظهر من</span><input type="datetime-local" formControlName="startsAt" /></label>
+              <label class="adm-field"><span>يختفي في</span><input type="datetime-local" formControlName="endsAt" /></label>
+            </div>
+          </fieldset>
+          <label class="adm-check"><input type="checkbox" formControlName="isActive" /> مفعّل</label>
+          @if (act.error() && !deleting()) { <p class="adm-error" role="alert">{{ act.error() }}</p> }
+          <div class="adm-actions">
+            <button type="submit" class="adm-btn primary" [disabled]="act.busy() === 'save'">{{ act.busy() === 'save' ? 'جاري الحفظ...' : 'حفظ' }}</button>
+          </div>
+        </form>
+
+        @if (editing(); as b) {
+          <div class="adm-sub">
+            <h2>صورة البانر</h2>
+            @if (b.image) { <img class="adm-preview" [src]="b.image.url" alt="" /> }
+            <div class="adm-actions" style="justify-content: flex-start">
+              <label class="adm-btn" [class.disabled]="act.busy() === 'image'">
+                {{ act.busy() === 'image' ? 'جاري الرفع...' : b.image ? 'استبدال الصورة' : 'رفع صورة' }}
+                <input type="file" class="adm-file" [accept]="accept" (change)="onImage($event)" [disabled]="!!act.busy()" />
+              </label>
+            </div>
+            @if (imageError()) { <p class="adm-error" role="alert">{{ imageError() }}</p> }
+            <p class="adm-hint">يفضّل صورة عريضة. JPG / PNG / WEBP حتى 5 ميجا.</p>
+          </div>
+          <div class="adm-actions" style="justify-content: flex-start"><button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="askDelete(b)">حذف البانر</button></div>
+        }
+      </section>
+    }
+  </div>
+
+  <adm-confirm [open]="!!deleting()" title="حذف البانر" message="البانر هيتحذف نهائياً." tone="danger" confirmLabel="حذف"
+    [busy]="act.busy() === 'delete'" [error]="act.error()" (confirmed)="confirmDelete()" (closed)="deleting.set(null)" />
+} @else if (loadError()) {
+  <adm-state kind="error" [message]="loadError()!" (retry)="load()" />
+} @else {
+  <adm-state kind="loading" />
+}

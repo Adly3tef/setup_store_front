@@ -1,0 +1,64 @@
+<header>
+  <!-- الصف الأول -->
+  <div class="top">
+    <div class="container top-row">
+      <button type="button" class="icon-btn menu-btn" (click)="toggleMenu()"
+              [attr.aria-expanded]="menuOpen()" aria-controls="main-links" aria-label="القايمة">
+        <svg class="ico"><use [attr.href]="menuOpen() ? '#i-close' : '#i-menu'" /></svg>
+      </button>
+
+      <a class="logo" routerLink="/" [attr.aria-label]="storeName()">
+        @if (logoUrl(); as url) {
+          <img [src]="url" [alt]="storeName()" (load)="onLogoLoad($event)" fetchpriority="high" />
+          @if (logoCompact()) { <span class="logo-name" aria-hidden="true">{{ storeName() }}</span> }
+        } @else {
+          <span class="logo-text">{{ storeName() }}</span>
+        }
+      </a>
+
+      <nav id="main-links" class="links" [class.open]="menuOpen()" aria-label="الروابط الرئيسية" (click)="closeMenu()">
+        @for (l of links; track l.path) {
+          <a [routerLink]="l.path" routerLinkActive="active" ariaCurrentWhenActive="page"
+             [routerLinkActiveOptions]="{ exact: !!l.exact }">{{ l.label }}</a>
+        }
+        <a class="mobile-cta" [routerLink]="cta.path">{{ cta.label }}</a>
+      </nav>
+
+      <form class="search" role="search" (submit)="search($event, q.value)">
+        <input #q type="search" name="q" autocomplete="off" enterkeyhint="search" aria-label="بحث" [value]="currentQuery()"
+               placeholder="ابحث عن كرسي، مكتب، غرفة نوم..." />
+        <button type="submit" aria-label="بحث"><svg class="ico"><use href="#i-search" /></svg></button>
+      </form>
+
+      <div class="actions">
+        @if (isAdmin()) { <a class="icon-btn" [routerLink]="adminPath" aria-label="لوحة التحكم"><svg class="ico"><use href="#i-dash" /></svg></a> }
+        <a class="icon-btn" [routerLink]="accountPath()" [attr.aria-label]="accountLabel()">
+          <svg class="ico"><use href="#i-user" /></svg>
+        </a>
+        @if (isEmployee()) { <a class="icon-btn" [routerLink]="posPath" aria-label="نقطة البيع"><svg class="ico"><use href="#i-dash" /></svg></a> }
+        @if (isCustomer()) {
+        <a class="icon-btn" [routerLink]="notificationsPath" aria-label="الإشعارات">
+          <svg class="ico"><use href="#i-bell" /></svg>
+          @if (unread() > 0) { <span class="badge">{{ unread() > 9 ? '9+' : unread() }}</span> }
+        </a>
+        }
+        @if (!isStaff()) {
+        <a class="icon-btn" [routerLink]="cartPath" aria-label="السلة">
+          <svg class="ico"><use href="#i-cart" /></svg>
+          @if (cartCount() > 0) { <span class="badge">{{ cartCount() }}</span> }
+        </a>
+        }
+        <a class="cta" [routerLink]="cta.path">{{ cta.label }}</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- الصف التاني: الأقسام -->
+  <div class="cats">
+    <nav class="container cats-row" aria-label="الأقسام">
+      @for (c of categories(); track c._id) {
+        <a [routerLink]="[categoryPath, c.slug]" routerLinkActive="active" ariaCurrentWhenActive="page">{{ label(c.name) }}</a>
+      }
+    </nav>
+  </div>
+</header>

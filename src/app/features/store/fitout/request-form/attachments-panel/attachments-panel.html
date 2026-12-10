@@ -1,0 +1,34 @@
+<div class="bar">
+  <label class="kind">
+    <span>نوع الملفات</span>
+    <select (change)="setKind($event)" [disabled]="busy()">
+      @for (k of kinds; track k.value) { <option [value]="k.value" [selected]="k.value === kind()">{{ k.label }}</option> }
+    </select>
+  </label>
+  <label class="pick" [class.off]="busy() || items().length >= limits.perRequest">
+    <input type="file" multiple [accept]="accept" [disabled]="busy() || items().length >= limits.perRequest" (change)="pick($event)" />
+    <span>{{ busy() ? 'جاري الرفع...' : 'اختار ملفات' }}</span>
+  </label>
+</div>
+<p class="note">الصور (JPG, PNG, WEBP) لحد 5 ميجا، وملفات PDF وDWG وDXF لحد 10 ميجا. المرفوع: {{ items().length }} من {{ limits.perRequest }}</p>
+
+@if (errors().length) {
+  <ul class="errs" role="alert">@for (e of errors(); track $index) { <li>{{ e }}</li> }</ul>
+}
+
+@if (items().length) {
+  <ul class="files">
+    @for (f of items(); track f._id) {
+      <li>
+        <a class="thumb" [href]="f.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="f.originalName">
+          @if (isImage(f)) { <img [src]="f.url" [alt]="f.originalName ?? ''" loading="lazy" /> } @else { <span class="doc">{{ (f.originalName ?? '').split('.').pop() }}</span> }
+        </a>
+        <span class="meta">
+          <strong dir="ltr">{{ f.originalName }}</strong>
+          <small>{{ kindLabels[f.kind] }} · {{ size(f.size) }}</small>
+        </span>
+        <button type="button" class="del" [disabled]="busy()" (click)="remove(f)" [attr.aria-label]="'حذف ' + f.originalName">✕</button>
+      </li>
+    }
+  </ul>
+}

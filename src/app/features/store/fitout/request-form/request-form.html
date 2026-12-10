@@ -1,0 +1,149 @@
+<div class="container page">
+  <a class="back" [routerLink]="listPath">› {{ text.back }}</a>
+
+  @switch (state().status) {
+    @case ('loading') { <div class="sk" aria-busy="true" aria-label="جاري تحميل الطلب"></div> }
+    @case ('notFound') { <div class="state" role="status"><p>{{ text.notFound }}</p></div> }
+    @case ('sectorGone') { <div class="state" role="alert"><p>القطاع ده مبقاش متاح. تواصل معانا لو عايز تكمّل الطلب.</p></div> }
+    @case ('error') { <div class="state" role="alert"><p>{{ text.loadError }}</p><button type="button" class="btn" (click)="retry()">{{ text.retry }}</button></div> }
+    @default {
+      <header class="head">
+        <h1>{{ text.title }} <span class="sector">{{ sectorName() }}</span></h1>
+        <span class="draft">{{ text.draftBadge }}</span>
+      </header>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <!-- الموقع -->
+        <section class="card" aria-labelledby="s-loc" formGroupName="location">
+          <h2 id="s-loc">{{ text.sections.location }}</h2>
+          <div class="two">
+            <div class="field">
+              <label for="f-gov">{{ text.labels.governorate }} *</label>
+              <div class="control" [class.has-error]="bad(form.controls.location.controls.governorate)">
+                <select id="f-gov" formControlName="governorate">
+                  <option value="">{{ text.choose }}</option>
+                  @for (g of governorates; track g) { <option [value]="g">{{ g }}</option> }
+                </select>
+              </div>
+              @if (bad(form.controls.location.controls.governorate)) { <small class="error" role="alert">{{ msg(form.controls.location.controls.governorate) }}</small> }
+            </div>
+            <div class="field">
+              <label for="f-city">{{ text.labels.city }} *</label>
+              <div class="control" [class.has-error]="bad(form.controls.location.controls.city)">
+                <input id="f-city" type="text" formControlName="city" />
+              </div>
+              @if (bad(form.controls.location.controls.city)) { <small class="error" role="alert">{{ msg(form.controls.location.controls.city) }}</small> }
+            </div>
+          </div>
+          <div class="field">
+            <label for="f-addr">{{ text.labels.address }}</label>
+            <div class="control" [class.has-error]="bad(form.controls.location.controls.address)">
+              <input id="f-addr" type="text" formControlName="address" />
+            </div>
+            @if (bad(form.controls.location.controls.address)) { <small class="error" role="alert">{{ msg(form.controls.location.controls.address) }}</small> }
+          </div>
+        </section>
+
+        <!-- حقول القطاع -->
+        @if (fields().length) {
+          <section class="card" aria-labelledby="s-sector" formGroupName="sectorAnswers">
+            <h2 id="s-sector">{{ text.sections.sector }}</h2>
+            @for (f of fields(); track f.key) {
+              <div class="field">
+                @switch (f.fieldType) {
+                  @case ('boolean') {
+                    <label class="check"><input type="checkbox" [checked]="ctrl(f.key).value === true" (change)="setBool(f.key, $any($event.target).checked)" /><span class="box"></span>{{ label(f.label) }}{{ f.isRequired ? ' *' : '' }}</label>
+                  }
+                  @case ('multiselect') {
+                    <span class="lbl" [id]="'a-' + f.key">{{ label(f.label) }}{{ f.isRequired ? ' *' : '' }}</span>
+                    <div class="opts" role="group" [attr.aria-labelledby]="'a-' + f.key" [class.group-error]="bad(ctrl(f.key))" [attr.tabindex]="bad(ctrl(f.key)) ? -1 : null">
+                      @for (o of f.options; track o.value) {
+                        <label class="check"><input type="checkbox" [checked]="isChecked(f.key, o.value)" (change)="toggle(f.key, o.value, $any($event.target).checked)" /><span class="box"></span>{{ label(o.label) }}</label>
+                      }
+                    </div>
+                  }
+                  @default {
+                    <label [for]="'a-' + f.key">{{ label(f.label) }}{{ f.isRequired ? ' *' : '' }}</label>
+                    <div class="control" [class.area]="f.fieldType === 'textarea'" [class.has-error]="bad(ctrl(f.key))">
+                      @switch (f.fieldType) {
+                        @case ('textarea') { <textarea [id]="'a-' + f.key" rows="3" [formControlName]="f.key"></textarea> }
+                        @case ('number') { <input [id]="'a-' + f.key" class="ltr" type="number" inputmode="decimal" step="any" [formControlName]="f.key" /> }
+                        @case ('date') { <input [id]="'a-' + f.key" class="ltr" type="date" [formControlName]="f.key" /> }
+                        @case ('select') {
+                          <select [id]="'a-' + f.key" [formControlName]="f.key">
+                            <option value="">{{ text.choose }}</option>
+                            @for (o of f.options; track o.value) { <option [value]="o.value">{{ label(o.label) }}</option> }
+                          </select>
+                        }
+                        @default { <input [id]="'a-' + f.key" type="text" [formControlName]="f.key" /> }
+                      }
+                    </div>
+                  }
+                }
+                @if (bad(ctrl(f.key))) { <small class="error" role="alert">{{ msg(ctrl(f.key)) }}</small> }
+              </div>
+            }
+          </section>
+        }
+
+        <!-- الميزانية والملاحظات -->
+        <section class="card" aria-labelledby="s-pref">
+          <h2 id="s-pref">{{ text.sections.preferences }}</h2>
+          <div class="field" [formGroup]="form">
+            <label for="f-budget">{{ text.labels.expectedBudget }}</label>
+            <div class="control" [class.has-error]="bad(form.controls.expectedBudget)">
+              <input id="f-budget" class="ltr" type="number" inputmode="numeric" min="0" formControlName="expectedBudget" />
+            </div>
+            <small class="hint-s">{{ text.hints.budget }}</small>
+            @if (bad(form.controls.expectedBudget)) { <small class="error" role="alert">{{ msg(form.controls.expectedBudget) }}</small> }
+          </div>
+          <div class="field" [formGroup]="form">
+            <label for="f-notes">{{ text.labels.notes }}</label>
+            <div class="control area" [class.has-error]="bad(form.controls.notes)"><textarea id="f-notes" rows="4" formControlName="notes"></textarea></div>
+            @if (bad(form.controls.notes)) { <small class="error" role="alert">{{ msg(form.controls.notes) }}</small> }
+          </div>
+        </section>
+
+        <!-- المرفقات -->
+        <section class="card" aria-labelledby="s-files">
+          <h2 id="s-files">{{ text.sections.attachments }}</h2>
+          <app-attachments-panel [requestId]="id" [initial]="attachments()" />
+        </section>
+
+        <!-- التواصل (من الحساب، للقراءة بس) -->
+        <section class="card" aria-labelledby="s-contact">
+          <h2 id="s-contact">{{ text.sections.contact }}</h2>
+          <dl class="ro">
+            <div><dt>{{ text.labels.contactName }}</dt><dd>{{ contact().name || '—' }}</dd></div>
+            <div><dt>{{ text.labels.contactPhone }}</dt><dd dir="ltr">{{ contact().phone || '—' }}</dd></div>
+            @if (contact().email) { <div><dt>{{ text.labels.contactEmail }}</dt><dd dir="ltr">{{ contact().email }}</dd></div> }
+          </dl>
+          <p class="hint-p">{{ text.hints.contact }}</p>
+        </section>
+
+        @if (error(); as e) { <p class="alert" role="alert">{{ e }}</p> }
+        @if (generalErrors().length) { <ul class="alert" role="alert">@for (g of generalErrors(); track $index) { <li>{{ g }}</li> }</ul> }
+        @if (savedNote()) { <p class="ok" role="status">{{ text.saved }}</p> }
+
+        <div class="actions">
+          <button type="submit" class="primary" [disabled]="busy()">{{ submitting() ? text.submitting : text.submit }}</button>
+          <button type="button" class="secondary" [disabled]="busy()" (click)="save()">{{ saving() ? text.saving : text.save }}</button>
+          @if (!confirmingDelete()) {
+            <button type="button" class="danger" [disabled]="busy()" (click)="askDelete()">{{ text.deleteDraft }}</button>
+          }
+        </div>
+        <p class="submit-hint">{{ text.submitHint }}</p>
+
+        @if (confirmingDelete()) {
+          <div class="confirm" role="alertdialog" aria-label="تأكيد حذف المسودة">
+            <p>{{ text.deleteConfirm }}</p>
+            <div class="actions">
+              <button type="button" class="danger solid" [disabled]="deleting()" (click)="confirmDelete()">{{ deleting() ? text.deleting : text.deleteYes }}</button>
+              <button type="button" class="secondary" [disabled]="deleting()" (click)="cancelDelete()">{{ text.deleteNo }}</button>
+            </div>
+          </div>
+        }
+      </form>
+    }
+  }
+</div>

@@ -1,0 +1,58 @@
+<adm-page-header title="إعدادات الإحالة والعودة" subtitle="التغيير بيسري على الدعوات والطلبات الجاية بس" />
+
+@if (state() === 'ready') {
+  <div class="adm-grid" style="grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start">
+    <form class="adm-card" [formGroup]="referral" (ngSubmit)="saveReferral()" novalidate>
+      <h2>برنامج الإحالة</h2>
+      <label class="adm-check"><input type="checkbox" formControlName="enabled" /> البرنامج مفعّل</label>
+
+      <h3>خصم الصديق المدعو (على أول طلب)</h3>
+      <div class="adm-row">
+        <label class="adm-field"><span>النوع</span><select formControlName="inviteeDiscountType"><option value="percentage">نسبة %</option><option value="fixed">مبلغ ثابت (جنيه)</option></select></label>
+        <label class="adm-field"><span>{{ isPercent(referral.controls.inviteeDiscountType.value) ? 'النسبة (1-100)' : 'القيمة (جنيه)' }}</span><input type="number" min="1" step="any" inputmode="decimal" formControlName="inviteeDiscountValue" /></label>
+      </div>
+      @if (isPercent(referral.controls.inviteeDiscountType.value)) {
+        <label class="adm-field"><span>أقصى خصم (جنيه)</span><input type="number" min="0" step="any" inputmode="decimal" formControlName="inviteeMaxDiscount" /></label>
+      }
+      <label class="adm-field"><span>أقل قيمة منتجات للطلب (جنيه)</span><input type="number" min="0" step="any" inputmode="decimal" formControlName="minOrderValue" /></label>
+
+      <h3>مكافأة العميل اللي دعا</h3>
+      <label class="adm-field"><span>عدد الأصدقاء المطلوب (دفعوا أول طلب)</span><input type="number" min="1" max="1000" inputmode="numeric" formControlName="requiredCount" /></label>
+      <div class="adm-row">
+        <label class="adm-field"><span>نوع المكافأة</span><select formControlName="rewardDiscountType"><option value="percentage">نسبة %</option><option value="fixed">مبلغ ثابت (جنيه)</option></select></label>
+        <label class="adm-field"><span>{{ isPercent(referral.controls.rewardDiscountType.value) ? 'النسبة (1-100)' : 'القيمة (جنيه)' }}</span><input type="number" min="1" step="any" inputmode="decimal" formControlName="rewardDiscountValue" /></label>
+      </div>
+      @if (isPercent(referral.controls.rewardDiscountType.value)) {
+        <label class="adm-field"><span>أقصى خصم للمكافأة (جنيه)</span><input type="number" min="0" step="any" inputmode="decimal" formControlName="rewardMaxDiscount" /></label>
+      }
+      <div class="adm-row">
+        <label class="adm-field"><span>صلاحية المكافأة (يوم)</span><input type="number" min="1" max="365" inputmode="numeric" formControlName="rewardValidityDays" /></label>
+        <label class="adm-field"><span>أقصى مكافآت للعميل</span><input type="number" min="1" max="100" inputmode="numeric" formControlName="maxRewardsPerUser" /></label>
+      </div>
+
+      @if (refAct.error()) { <p class="adm-error" role="alert">{{ refAct.error() }}</p> }
+      <div class="adm-actions"><button type="submit" class="adm-btn primary" [disabled]="!!refAct.busy()">{{ refAct.busy() ? 'جاري الحفظ...' : 'حفظ' }}</button></div>
+    </form>
+
+    <form class="adm-card" [formGroup]="comeback" (ngSubmit)="saveComeback()" novalidate>
+      <h2>عرض العودة</h2>
+      <p class="adm-hint">خصم تلقائي للعميل اللي يطلب تاني خلال فترة بعد استلام طلبه.</p>
+      <label class="adm-check"><input type="checkbox" formControlName="enabled" /> العرض مفعّل</label>
+      <div class="adm-row">
+        <label class="adm-field"><span>النوع</span><select formControlName="discountType"><option value="percentage">نسبة %</option><option value="fixed">مبلغ ثابت (جنيه)</option></select></label>
+        <label class="adm-field"><span>{{ isPercent(comeback.controls.discountType.value) ? 'النسبة (1-100)' : 'القيمة (جنيه)' }}</span><input type="number" min="1" step="any" inputmode="decimal" formControlName="discountValue" /></label>
+      </div>
+      @if (isPercent(comeback.controls.discountType.value)) {
+        <label class="adm-field"><span>أقصى خصم (جنيه)</span><input type="number" min="0" step="any" inputmode="decimal" formControlName="maxDiscount" /></label>
+      }
+      <div class="adm-row">
+        <label class="adm-field"><span>أقل قيمة منتجات (جنيه)</span><input type="number" min="0" step="any" inputmode="decimal" formControlName="minOrderValue" /></label>
+        <label class="adm-field"><span>المهلة بعد الاستلام (يوم، 1-90)</span><input type="number" min="1" max="90" inputmode="numeric" formControlName="windowDays" /></label>
+      </div>
+      @if (cbAct.error()) { <p class="adm-error" role="alert">{{ cbAct.error() }}</p> }
+      <div class="adm-actions"><button type="submit" class="adm-btn primary" [disabled]="!!cbAct.busy()">{{ cbAct.busy() ? 'جاري الحفظ...' : 'حفظ' }}</button></div>
+    </form>
+  </div>
+} @else if (state() === 'error') {
+  <adm-state kind="error" [message]="loadError()" (retry)="load()" />
+} @else { <adm-state kind="loading" /> }

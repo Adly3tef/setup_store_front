@@ -1,0 +1,28 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+a { color: inherit; text-decoration: none; }
+
+/* نعومة عامة */
+html { -webkit-text-size-adjust: 100%; }
+body { text-rendering: optimizeLegibility; -webkit-tap-highlight-color: transparent; }
+::selection { background: var(--green-soft); color: var(--green-dark); }
+img { max-width: 100%; }
+button, a, input, select, textarea { transition: color 0.18s, background-color 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.18s; }
+button:not(:disabled):active { transform: scale(0.98); }
+/* دخول ناعم للصفحة عند التنقل (جوه main بس: مينفعش على الشِل كله لأن الـ transform بيخلّي أزرار position:fixed تتحسب نسبةً له) */
+main > router-outlet + * { animation: page-in 0.32s ease both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  main > router-outlet + * { animation: none; }
+  button:not(:disabled):active { transform: none; }
+}

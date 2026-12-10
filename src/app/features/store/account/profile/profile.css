@@ -1,0 +1,19 @@
+:host { display: grid; gap: 20px; }
+.card { display: grid; gap: 16px; padding: 22px; background: var(--white); border: 1px solid #e3e6e6; box-shadow: 0 1px 2px rgb(15 17 17 / 0.05); border-radius: 14px; }
+h2 { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; }
+
+.info { display: grid; margin: 0; }
+.info div { display: flex; justify-content: space-between; gap: 16px; padding-block: 11px; border-bottom: 1px solid var(--line); }
+.info div:last-child { border-bottom: 0; }
+.info dt { color: var(--muted); font-size: 14px; }
+.info dd { margin: 0; font-weight: 600; }
+
+form { display: grid; gap: 16px; max-width: 460px; }
+
+.ok { margin: 0; padding: 10px 14px; font-size: 14px; font-weight: 600; color: var(--success); background: var(--green-soft); border-radius: 12px; }
+.submit-btn { min-height: 48px; border: 0; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; color: var(--white); background: var(--green); cursor: pointer; transition: background 0.2s; }
+.submit-btn:hover:not(:disabled) { background: var(--green-dark); }
+.submit-btn:disabled { background: #8d887b; cursor: not-allowed; }
+.submit-btn:focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+
+@media (max-width: 560px) { .card { padding: 16px; } }

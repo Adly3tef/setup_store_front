@@ -1,0 +1,179 @@
+@if (state() === 'ready') {
+  <adm-page-header [title]="title()" [back]="listPath" backLabel="كل المنتجات" [subtitle]="isNew() ? 'املا البيانات الأساسية، والصور هتتضاف بعد الحفظ.' : ''">
+    @if (!isNew()) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="confirmDelete.set(true)">حذف المنتج</button> }
+  </adm-page-header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" class="adm-pform" novalidate>
+    <div class="adm-split">
+      <div class="adm-col">
+        <section class="adm-card">
+          <h2>الأساسيات</h2>
+          <label class="adm-field">
+            <span>اسم المنتج بالعربي</span>
+            <input type="text" formControlName="nameAr" maxlength="150" />
+            @if (invalid('nameAr')) { <span class="adm-error">الاسم مطلوب (حرفين على الأقل)</span> }
+          </label>
+          <label class="adm-field">
+            <span>الاسم بالإنجليزي <small class="adm-hint">(اختياري)</small></span>
+            <input type="text" formControlName="nameEn" maxlength="150" dir="ltr" />
+          </label>
+          <div class="adm-row">
+            <label class="adm-field">
+              <span>كود المنتج (SKU)</span>
+              <input type="text" formControlName="sku" maxlength="40" dir="ltr" />
+              @if (invalid('sku')) { <span class="adm-error">حروف إنجليزي وأرقام و . - _ (من 2 لـ 40)</span> }
+            </label>
+            <label class="adm-field">
+              <span>الرابط (slug) <small class="adm-hint">{{ isNew() ? '(سيبه فاضي ويتولّد)' : '(ثابت)' }}</small></span>
+              <input type="text" formControlName="slug" dir="ltr" [readonly]="!isNew()" />
+              @if (invalid('slug')) { <span class="adm-error">حروف وأرقام وشرطات بس</span> }
+            </label>
+          </div>
+          <label class="adm-field">
+            <span>الوصف بالعربي</span>
+            <textarea rows="4" maxlength="2000" formControlName="descAr"></textarea>
+          </label>
+          <label class="adm-field">
+            <span>الوصف بالإنجليزي <small class="adm-hint">(اختياري)</small></span>
+            <textarea rows="3" maxlength="2000" formControlName="descEn" dir="ltr"></textarea>
+          </label>
+        </section>
+
+        <section class="adm-card">
+          <h2>السعر والمخزون</h2>
+          <div class="adm-row">
+            <label class="adm-field">
+              <span>السعر (جنيه)</span>
+              <input type="number" min="0" step="any" inputmode="decimal" formControlName="price" />
+              @if (invalid('price')) { <span class="adm-error">السعر مطلوب</span> }
+            </label>
+            <label class="adm-field">
+              <span>المخزون (قطعة)</span>
+              <input type="number" min="0" step="1" inputmode="numeric" formControlName="stock" />
+              @if (invalid('stock')) { <span class="adm-error">رقم صحيح 0 أو أكثر</span> }
+            </label>
+            <label class="adm-field">
+              <span>أقصى كمية في الطلب</span>
+              <input type="number" min="1" max="100" step="1" inputmode="numeric" formControlName="maxQtyPerOrder" />
+              @if (invalid('maxQtyPerOrder')) { <span class="adm-error">من 1 لـ 100</span> }
+            </label>
+          </div>
+          <h3>خصم <small class="adm-hint">(اختياري. سيب السعر فاضي لإلغاء الخصم)</small></h3>
+          <div class="adm-row">
+            <label class="adm-field">
+              <span>السعر بعد الخصم (جنيه)</span>
+              <input type="number" min="0" step="any" inputmode="decimal" formControlName="discountPrice" />
+              @if (form.hasError('discountTooHigh')) { <span class="adm-error">لازم يكون أقل من السعر الأصلي</span> }
+            </label>
+            <label class="adm-field">
+              <span>يبدأ من</span>
+              <input type="date" formControlName="discountStartsAt" />
+            </label>
+            <label class="adm-field">
+              <span>ينتهي في</span>
+              <input type="date" formControlName="discountEndsAt" />
+            </label>
+          </div>
+        </section>
+
+        <section class="adm-card">
+          <h2>المقاسات</h2>
+          <div class="adm-row">
+            <label class="adm-field"><span>الطول</span><input type="number" min="0" step="any" inputmode="decimal" formControlName="length" /></label>
+            <label class="adm-field"><span>العرض</span><input type="number" min="0" step="any" inputmode="decimal" formControlName="width" /></label>
+            <label class="adm-field"><span>الارتفاع</span><input type="number" min="0" step="any" inputmode="decimal" formControlName="height" /></label>
+            <label class="adm-field">
+              <span>الوحدة</span>
+              <select formControlName="unit"><option value="cm">سم</option><option value="mm">مم</option><option value="m">متر</option></select>
+            </label>
+          </div>
+        </section>
+
+        <section class="adm-card">
+          <h2>تفاصيل إضافية</h2>
+          <h3>الخامات</h3>
+          <adm-bilingual-list [array]="form.controls.materials" placeholder="خامة" />
+          <h3>التشطيبات</h3>
+          <adm-bilingual-list [array]="form.controls.finishes" placeholder="تشطيب" />
+          <h3>المكونات <small class="adm-hint">(محتويات المنتج، للعرض بس)</small></h3>
+          <adm-bilingual-list [array]="form.controls.components" placeholder="مكوّن" />
+        </section>
+
+        <section class="adm-card">
+          <h2>المواصفات</h2>
+          @for (g of form.controls.specs.controls; track g; let i = $index) {
+            <div class="adm-spec" [formGroup]="g">
+              <input type="text" formControlName="labelAr" maxlength="100" placeholder="الخاصية (عربي) مثال: الوزن" [attr.aria-label]="'خاصية ' + (i + 1)" />
+              <input type="text" formControlName="valueAr" maxlength="300" placeholder="القيمة (عربي)" [attr.aria-label]="'قيمة ' + (i + 1)" />
+              <input type="text" formControlName="labelEn" maxlength="100" dir="ltr" placeholder="الاسم بالإنجليزي (اختياري)" />
+              <input type="text" formControlName="valueEn" maxlength="300" dir="ltr" placeholder="القيمة بالإنجليزي (اختياري)" />
+              <button type="button" class="adm-btn danger" (click)="removeSpec(i)" [attr.aria-label]="'حذف مواصفة ' + (i + 1)">×</button>
+            </div>
+          }
+          <div class="adm-actions" style="justify-content: flex-start">
+            <button type="button" class="adm-btn" [disabled]="form.controls.specs.length >= 40" (click)="addSpec()">+ إضافة مواصفة</button>
+          </div>
+        </section>
+      </div>
+
+      <aside class="adm-col">
+        <section class="adm-card">
+          <h2>النشر</h2>
+          <label class="adm-field">
+            <span>الحالة</span>
+            <select formControlName="status"><option value="active">ظاهر في المتجر</option><option value="inactive">مخفي</option></select>
+          </label>
+          <label class="adm-check"><input type="checkbox" formControlName="isFeatured" /> منتج مميز (يظهر في الرئيسية)</label>
+          <label class="adm-field">
+            <span>القسم</span>
+            <select formControlName="category">
+              <option value="">— اختر القسم —</option>
+              @for (c of categories(); track c._id) { <option [value]="c._id">{{ label(c.name) }}{{ c.isActive ? '' : ' (مخفي)' }}</option> }
+            </select>
+            @if (invalid('category')) { <span class="adm-error">اختار القسم</span> }
+          </label>
+        </section>
+
+        <section class="adm-card">
+          <h2>القطاعات المناسبة</h2>
+          @if (sectors().length) {
+            <div class="adm-checks">
+              @for (s of sectors(); track s._id) {
+                <label class="adm-check"><input type="checkbox" [checked]="selectedSectors().includes(s._id)" (change)="toggleSector(s._id, $event)" /> {{ label(s.name) }}{{ s.isActive === false ? ' (مخفي)' : '' }}</label>
+              }
+            </div>
+          } @else { <p class="adm-muted">مفيش قطاعات.</p> }
+        </section>
+
+        @if (!isNew()) {
+          <section class="adm-card">
+            <h2>تنبيه المخزون المنخفض</h2>
+            <label class="adm-field">
+              <span>نبّهني لما المخزون يوصل لـ (0 - 1000)</span>
+              <input type="number" min="0" max="1000" step="1" inputmode="numeric" [formControl]="threshold" />
+              @if (threshold.invalid) { <span class="adm-error">رقم صحيح من 0 لـ 1000</span> }
+            </label>
+            <button type="button" class="adm-btn" [disabled]="!!act.busy() || threshold.invalid" (click)="saveThreshold()">{{ act.busy() === 'threshold' ? 'جاري الحفظ...' : 'حفظ الحد' }}</button>
+          </section>
+          <adm-product-images [productId]="id()!" [images]="images()" (changed)="onImages($event)" />
+        } @else {
+          <section class="adm-card"><h2>الصور</h2><p class="adm-muted">احفظ المنتج الأول وبعدها تقدر ترفع صوره.</p></section>
+        }
+      </aside>
+    </div>
+
+    <div class="adm-savebar">
+      @if (act.error() && !confirmDelete()) { <span class="adm-error" role="alert">{{ act.error() }}</span> }
+      <a class="adm-btn" [routerLink]="listPath">رجوع</a>
+      <button type="submit" class="adm-btn primary" [disabled]="act.busy() === 'save'">{{ act.busy() === 'save' ? 'جاري الحفظ...' : isNew() ? 'إضافة المنتج' : 'حفظ التعديلات' }}</button>
+    </div>
+  </form>
+
+  <adm-confirm [open]="confirmDelete()" title="حذف المنتج" message="المنتج هيتشال من المتجر. الطلبات القديمة هتفضل محتفظة بيه." tone="danger" confirmLabel="حذف المنتج"
+    [busy]="act.busy() === 'delete'" [error]="act.error()" (confirmed)="remove()" (closed)="confirmDelete.set(false)" />
+} @else if (state() === 'error') {
+  <adm-page-header title="المنتج" [back]="listPath" backLabel="كل المنتجات" />
+  <adm-state kind="error" [message]="loadError()" (retry)="load()" />
+} @else {
+  <adm-state kind="loading" />
+}

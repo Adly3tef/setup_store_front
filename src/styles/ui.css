@@ -1,0 +1,13 @@
+/* عناصر واجهة مشتركة بين أكتر من قسم (الناف بار، الـ Hero، ...). */
+
+/* الحاوية المركزية للمحتوى */
+.container { max-width: 1280px; margin-inline: auto; padding-inline: 32px; }
+@media (max-width: 960px) { .container { padding-inline: 16px; } }
+
+/* نص للقارئ الصوتي بس (مخفي بصرياً) */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ===== الرئيسية بشكل متجر: خلفية رمادية فاتحة وأقسام بيضاء (بانل) ===== */
+:root { --page-bg: #f9f8f4; }
+.panel { padding: 20px; background: var(--white); border-radius: 10px; box-shadow: 0 1px 2px rgb(15 17 17 / 0.08); }
+@media (max-width: 560px) { .panel { padding: 14px 12px; border-radius: 8px; } }

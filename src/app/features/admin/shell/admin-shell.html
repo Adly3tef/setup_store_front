@@ -1,0 +1,35 @@
+<div class="adm-app" [class.open]="drawer()">
+  <aside class="adm-side" id="adm-side" [attr.aria-label]="'قائمة ' + area">
+    <a class="adm-brand" [routerLink]="home">{{ storeName }}<small>{{ area }}</small></a>
+    <nav>
+      @for (item of nav; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!item.exact }">
+          <svg class="ico" aria-hidden="true"><use [attr.href]="'#' + item.icon" /></svg>{{ item.label }}
+        </a>
+      }
+    </nav>
+    <div class="adm-side-foot">
+      <a routerLink="/"><svg class="ico" aria-hidden="true"><use href="#i-store" /></svg>عرض المتجر</a>
+      <button type="button" (click)="logout()"><svg class="ico" aria-hidden="true"><use href="#i-logout" /></svg>تسجيل الخروج</button>
+    </div>
+  </aside>
+
+  <div class="adm-scrim" (click)="drawer.set(false)" aria-hidden="true"></div>
+
+  <div class="adm-main">
+    <header class="adm-top">
+      <button type="button" class="adm-burger" (click)="toggle()" [attr.aria-expanded]="drawer()" aria-controls="adm-side" aria-label="القائمة">
+        <svg class="ico" aria-hidden="true"><use href="#i-menu" /></svg>
+      </button>
+      @if (showBell) {
+        <a class="adm-bell" [routerLink]="notificationsPath" [attr.aria-label]="'الإشعارات' + (alerts.unread() ? ' (' + alerts.unread() + ' جديد)' : '')">
+          <svg class="ico" aria-hidden="true"><use href="#i-bell" /></svg>
+          @if (alerts.unread() > 0) { <span class="adm-bell-n">{{ alerts.unread() > 99 ? '99+' : alerts.unread() }}</span> }
+        </a>
+      }
+      <span class="adm-user">{{ userName() }}</span>
+    </header>
+    <main class="adm-content"><router-outlet /></main>
+  </div>
+</div>
+<adm-toast-host />

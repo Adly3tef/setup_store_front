@@ -1,0 +1,10 @@
+<dl class="lines">
+  <div><dt>{{ text.subtotal }}</dt><dd>{{ subtotalText() }}</dd></div>
+  @if (discount() > 0) { <div class="disc"><dt>{{ text.discount }}</dt><dd>− {{ discountText() }}</dd></div> }
+  @if (automaticAmount() > 0) { <div class="disc"><dt>{{ automaticLabel() }}</dt><dd>− {{ automaticText() }}</dd></div> }
+  @if (shippingText(); as ship) { <div><dt>{{ text.shipping }}</dt><dd>{{ ship }}</dd></div> }
+  <div class="grand">
+    <dt>{{ text.total }} @if (shippingText()) { <small>{{ text.withShipping }}</small> }</dt>
+    <dd>{{ totalText() }}</dd>
+  </div>
+</dl>

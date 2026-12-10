@@ -1,0 +1,126 @@
+<adm-page-header title="الرئيسية" subtitle="نظرة سريعة على المتجر وطلبات التجهيز">
+  <div class="adm-tabs" role="group" aria-label="الفترة">
+    @for (r of ranges; track r) {
+      <button type="button" [class.on]="days() === r" [attr.aria-pressed]="days() === r" (click)="setDays(r)">آخر {{ r }} يوم</button>
+    }
+  </div>
+</adm-page-header>
+
+@if (data(); as d) {
+  <!-- 1) اللي محتاج تدخّلك دلوقتي -->
+  <section class="adm-sec" aria-labelledby="sec-attn">
+    <h2 id="sec-attn">محتاج تدخّلك دلوقتي <small>أمور مستنية قرار أو إجراء منك</small></h2>
+    <div class="adm-attn-grid">
+      <a class="adm-attn" [class.has]="d.orders.needsAction > 0" [routerLink]="paths.orders" [queryParams]="{ status: 'pending' }">
+        <span class="t">طلبات مستنية التأكيد</span>
+        <strong>{{ d.orders.needsAction }}</strong>
+        <span class="h">{{ d.orders.needsAction ? 'اتصل بالعميل وأكّد الطلب' : 'مفيش طلبات مستنية ✓' }}</span>
+      </a>
+      <a class="adm-attn" [class.has]="d.fitout.needsAction > 0" [routerLink]="paths.fitout" [queryParams]="{ status: 'pending_review' }">
+        <span class="t">طلبات تجهيز جديدة</span>
+        <strong>{{ d.fitout.needsAction }}</strong>
+        <span class="h">{{ d.fitout.needsAction ? 'محتاجة مراجعة وعرض سعر' : 'مفيش طلبات جديدة ✓' }}</span>
+      </a>
+      <a class="adm-attn" [class.has]="d.fitout.byStatus.quotation_sent > 0" [routerLink]="paths.fitout" [queryParams]="{ status: 'quotation_sent' }">
+        <span class="t">عروض أسعار مستنية رد العميل</span>
+        <strong>{{ d.fitout.byStatus.quotation_sent }}</strong>
+        <span class="h">{{ d.fitout.byStatus.quotation_sent ? 'تابع مع العميل بالتليفون' : 'مفيش عروض معلّقة ✓' }}</span>
+      </a>
+      <a class="adm-attn" [class.has]="d.orders.cashToCollect.count > 0" [routerLink]="paths.orders" [queryParams]="{ paymentStatus: 'unpaid', status: 'delivered' }">
+        <span class="t">كاش لسه ما اتحصّلش</span>
+        <strong>{{ money(d.orders.cashToCollect.amount) }}</strong>
+        <span class="h">{{ d.orders.cashToCollect.count ? d.orders.cashToCollect.count + ' طلب خرج للتوصيل أو اتسلّم' : 'كل الكاش اتحصّل ✓' }}</span>
+      </a>
+      <div class="adm-attn" [class.has]="d.products.outOfStock > 0 || d.products.lowStock > 0">
+        <span class="t">المخزون</span>
+        <strong>{{ d.products.outOfStock }} <small>نفد</small></strong>
+        <span class="h">{{ d.products.lowStock }} قرب يخلص · من {{ d.products.active }} منتج نشط</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2) ملخص الفترة -->
+  <section class="adm-sec" aria-labelledby="sec-sum">
+    <h2 id="sec-sum">ملخص آخر {{ d.period.days }} يوم <small>أداء المتجر في الفترة المختارة</small></h2>
+    <div class="adm-strip">
+      <div><span>الطلبات</span><strong>{{ d.orders.inPeriod.count }}</strong><small>{{ d.orders.inPeriod.cancelled }} ملغي</small></div>
+      <div><span>قيمة المبيعات</span><strong>{{ money(d.orders.inPeriod.value) }}</strong><small>من غير الملغي</small></div>
+      <div><span>المحصّل كاش</span><strong>{{ money(d.orders.inPeriod.collected) }}</strong><small>اتسلّم واتحصّل</small></div>
+      <div><span>طلبات تجهيز</span><strong>{{ d.fitout.inPeriod.submitted }}</strong><small>{{ d.fitout.inPeriod.confirmed }} اتأكد · {{ money(d.fitout.inPeriod.confirmedValue) }}</small></div>
+      <div><span>عملاء جدد</span><strong>{{ d.customers.newInPeriod }}</strong><small>إجمالي {{ d.customers.total }} عميل</small></div>
+    </div>
+  </section>
+
+  <!-- 3) الرسم اليومي -->
+  <section class="adm-sec" aria-labelledby="sec-chart">
+    <div class="adm-sec-row">
+      <h2 id="sec-chart">اليوم بيوم <small>اختار المقياس اللي عايز تتابعه</small></h2>
+      <div class="adm-tabs" role="group" aria-label="المقياس">
+        @for (m of metrics; track m.key) {
+          <button type="button" [class.on]="metric().key === m.key" [attr.aria-pressed]="metric().key === m.key" (click)="metric.set(m)">{{ m.label }}</button>
+        }
+      </div>
+    </div>
+    <div class="adm-card">
+      @defer (on viewport; prefetch on idle) {
+        <adm-bar-chart [points]="points()" [title]="metric().label" [format]="chartFormat()" />
+      } @placeholder (minimum 0ms) {
+        <div style="height: 270px"></div>
+      }
+    </div>
+  </section>
+
+  <!-- 4) الحالات -->
+  <section class="adm-sec" aria-labelledby="sec-status">
+    <h2 id="sec-status">الطلبات حسب الحالة <small>اضغط على حالة لعرض طلباتها</small></h2>
+    <div class="adm-grid two">
+      <div class="adm-card">
+        <h3>طلبات المتجر</h3>
+        <ul class="adm-bars">
+          @for (b of orderBars(); track b.key) {
+            <li [class.zero]="!b.count"><a [routerLink]="paths.orders" [queryParams]="{ status: b.key }"><span>{{ b.label }}</span><span class="track"><span class="fill" [style.width.%]="b.pct"></span></span><b>{{ b.count }}</b></a></li>
+          }
+        </ul>
+      </div>
+      <div class="adm-card">
+        <h3>طلبات التجهيز</h3>
+        <ul class="adm-bars">
+          @for (b of fitoutBars(); track b.key) {
+            <li [class.zero]="!b.count"><a [routerLink]="paths.fitout" [queryParams]="{ status: b.key }"><span>{{ b.label }}</span><span class="track"><span class="fill" [style.width.%]="b.pct"></span></span><b>{{ b.count }}</b></a></li>
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5) المنتجات -->
+  <section class="adm-sec" aria-labelledby="sec-prod">
+    <h2 id="sec-prod">المنتجات <small>المخزون والأكثر مبيعاً</small></h2>
+    <div class="adm-grid two">
+      <div class="adm-card">
+        <h3>مخزون محتاج انتباه (٥ قطع أو أقل)</h3>
+        @if (d.products.lowStockItems.length) {
+          <ul class="adm-list">
+            @for (p of d.products.lowStockItems; track p._id) {
+              <li><span>{{ label(p.name) }}@if (p.sku) { <small dir="ltr"> {{ p.sku }}</small> }</span><span class="adm-chip" [class.bad]="p.stock === 0" [class.warn]="p.stock > 0">{{ p.stock === 0 ? 'نفد' : 'متبقي ' + p.stock }}</span></li>
+            }
+          </ul>
+        } @else { <p class="adm-muted">المخزون سليم ✓</p> }
+      </div>
+      <div class="adm-card">
+        <h3>الأكثر مبيعاً</h3>
+        @if (d.products.topSelling.length) {
+          <ul class="adm-list">
+            @for (p of d.products.topSelling; track p._id) {
+              <li><span>{{ label(p.name) }}</span><span class="adm-muted">{{ p.salesCount }} مبيعة · متبقي {{ p.stock }}</span></li>
+            }
+          </ul>
+        } @else { <p class="adm-muted">لسه مفيش مبيعات.</p> }
+      </div>
+    </div>
+  </section>
+} @else if (view().status === 'error') {
+  <adm-state kind="error" (retry)="reload()" />
+} @else {
+  <adm-state kind="loading" />
+}

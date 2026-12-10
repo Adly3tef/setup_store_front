@@ -1,0 +1,84 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <header class="head rise" style="--i:0">
+    <span class="badge" aria-hidden="true"><svg class="ico"><use href="#i-bag" /></svg></span>
+    <h1>إنشاء حساب جديد</h1>
+    <p>سجّل بياناتك وابدأ التسوق من {{ storeName }}</p>
+  </header>
+
+  <div class="field rise" style="--i:1">
+    <label for="r-name">الاسم</label>
+    <div class="control" [class.has-error]="bad(form.controls.name)">
+      <svg class="ico"><use href="#i-user" /></svg>
+      <input id="r-name" type="text" formControlName="name" placeholder="الاسم بالكامل" autocomplete="name" />
+    </div>
+    @if (bad(form.controls.name)) { <small class="error" role="alert">{{ msg('name', form.controls.name) }}</small> }
+  </div>
+
+  <div class="field rise" style="--i:2">
+    <label for="r-phone">رقم الهاتف</label>
+    <div class="control" [class.has-error]="bad(form.controls.phone)">
+      <svg class="ico"><use href="#i-phone" /></svg>
+      <input id="r-phone" class="ltr" type="tel" inputmode="tel" formControlName="phone" placeholder="01XXXXXXXXX" autocomplete="tel" />
+    </div>
+    @if (bad(form.controls.phone)) { <small class="error" role="alert">{{ msg('phone', form.controls.phone) }}</small> }
+  </div>
+
+  <div class="field rise" style="--i:3">
+    <label for="r-email">البريد الإلكتروني</label>
+    <div class="control" [class.has-error]="bad(form.controls.email)">
+      <svg class="ico"><use href="#i-mail" /></svg>
+      <input id="r-email" class="ltr" type="email" inputmode="email" formControlName="email" placeholder="name@example.com" autocomplete="email" />
+    </div>
+    @if (bad(form.controls.email)) { <small class="error" role="alert">{{ msg('email', form.controls.email) }}</small> }
+  </div>
+
+  <div class="field rise" style="--i:4">
+    <label for="r-pass">كلمة المرور</label>
+    <div class="control" [class.has-error]="bad(form.controls.password)">
+      <svg class="ico"><use href="#i-lock" /></svg>
+      <input id="r-pass" class="ltr" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+             placeholder="8 أحرف أو أرقام على الأقل" autocomplete="new-password"
+             (keydown)="caps($event)" (keyup)="caps($event)" (blur)="capsOn.set(false)" />
+      <button type="button" class="eye" (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
+        <svg class="ico"><use [attr.href]="showPassword() ? '#i-eye-off' : '#i-eye'" /></svg>
+      </button>
+    </div>
+    @if (capsOn()) { <small class="hint warn" role="status">⚠ زر Caps Lock مفعّل</small> }
+    @if (strength() > 0) {
+      <div class="meter" [attr.data-level]="strength()" aria-live="polite">
+        <i></i><i></i><i></i><i></i>
+        <span>{{ strengthLabel() }}</span>
+      </div>
+    }
+    <ul class="rules" aria-label="شروط كلمة المرور">
+      <li [class.ok]="hasLength()"><svg class="ico"><use href="#i-check" /></svg>8 أحرف على الأقل</li>
+      <li [class.ok]="hasMix()"><svg class="ico"><use href="#i-check" /></svg>حروف وأرقام</li>
+    </ul>
+    @if (bad(form.controls.password)) { <small class="error" role="alert">{{ msg('password', form.controls.password) }}</small> }
+  </div>
+
+  <div class="field rise" style="--i:5">
+    <label for="r-confirm">تأكيد كلمة المرور</label>
+    <div class="control" [class.has-error]="bad(form.controls.confirm)">
+      <svg class="ico"><use href="#i-lock" /></svg>
+      <input id="r-confirm" class="ltr" [type]="showPassword() ? 'text' : 'password'" formControlName="confirm"
+             placeholder="أعد كتابة كلمة المرور" autocomplete="new-password" />
+    </div>
+    @if (bad(form.controls.confirm)) { <small class="error" role="alert">{{ msg('confirm', form.controls.confirm) }}</small> }
+  </div>
+
+  <div class="field rise" style="--i:6">
+    <label class="check terms"><input type="checkbox" formControlName="terms" /><span class="box"></span>
+      <span>أوافق على <a routerLink="/terms" target="_blank">الشروط والأحكام</a> و<a routerLink="/privacy" target="_blank">سياسة الخصوصية</a></span>
+    </label>
+    @if (bad(form.controls.terms)) { <small class="error" role="alert">{{ msg('terms', form.controls.terms) }}</small> }
+  </div>
+
+  @if (serverError()) { <p class="alert rise" style="--i:7" role="alert">{{ serverError() }}</p> }
+
+  <button class="submit rise" style="--i:7" type="submit" [disabled]="submitting()">
+    <span>{{ submitting() ? 'جاري إنشاء الحساب...' : 'إنشاء الحساب' }}</span>
+  </button>
+  <p class="switch rise" style="--i:8">لديك حساب بالفعل؟ <a routerLink="/login" queryParamsHandling="preserve">تسجيل الدخول</a></p>
+</form>

@@ -1,0 +1,6 @@
+.adm-bars { display: flex; align-items: flex-end; gap: 3px; height: 160px; padding-top: 8px; border-bottom: 1px solid var(--line); }
+.adm-bar { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; }
+.adm-bar i { display: block; width: 100%; background: var(--green); border-radius: 4px 4px 0 0; opacity: 0.85; transition: opacity 0.15s; }
+.adm-bar:hover i { opacity: 1; background: var(--gold); }
+.adm-prod { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.adm-prod img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; background: var(--cream); }

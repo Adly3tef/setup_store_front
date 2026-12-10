@@ -1,0 +1,24 @@
+<adm-page-header title="المخزون المنخفض" subtitle="منتجات وصلت لحد التنبيه أو نفدت" />
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>المنتج</th><th>المخزون</th><th>الحد</th><th></th></tr></thead>
+        <tbody>
+          @for (p of page.items; track p._id) {
+            <tr>
+              <td data-label="المنتج"><div style="display: flex; align-items: center; gap: 10px">@if (p.image) { <img [src]="p.image | img: 80" alt="" width="40" height="40" loading="lazy" style="border-radius: 8px; object-fit: cover" /> }<span>{{ label(p.name) }}<br /><small class="adm-muted" dir="ltr">{{ p.sku }}</small></span></div></td>
+              <td data-label="المخزون" class="adm-num"><span [class]="'adm-chip ' + (p.stock === 0 ? 'bad' : 'warn')">{{ p.stock === 0 ? 'نفد' : p.stock }}</span></td>
+              <td data-label="الحد" class="adm-num">{{ p.lowStockThreshold }}</td>
+              <td><a class="adm-btn" [routerLink]="paths.product(p._id)">تعديل / تحديث المخزون</a></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else { <adm-state kind="empty" message="كل المنتجات فوق حد التنبيه ✓" /> }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else { <adm-state kind="loading" /> }

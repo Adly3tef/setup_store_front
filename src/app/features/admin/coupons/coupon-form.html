@@ -1,0 +1,94 @@
+@if (state() === 'ready') {
+  <adm-page-header [title]="isNew() ? 'كوبون جديد' : coupon()?.code ?? 'كوبون'" [back]="listPath" backLabel="كل الكوبونات">
+    @if (coupon(); as c) { <span [class]="'adm-chip ' + tones[c.status]">{{ labels[c.status] }}</span> }
+    @if (!isNew()) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="confirmDelete.set(true)">حذف</button> }
+  </adm-page-header>
+
+  <form [formGroup]="form" (ngSubmit)="save()" class="adm-pform" novalidate>
+    <div class="adm-split">
+      <div class="adm-col">
+        <section class="adm-card">
+          <h2>الكود والخصم</h2>
+          <div class="adm-row">
+            <label class="adm-field">
+              <span>الكود <small class="adm-hint">{{ isNew() ? '(مبيتغيّرش بعد الحفظ)' : '(ثابت)' }}</small></span>
+              <input type="text" formControlName="code" dir="ltr" maxlength="30" style="text-transform: uppercase" />
+              @if (invalid('code')) { <span class="adm-error">من 3 لـ 30: حروف إنجليزي وأرقام و - _</span> }
+            </label>
+            <label class="adm-field">
+              <span>نوع الخصم</span>
+              <select formControlName="discountType"><option value="percentage">نسبة مئوية %</option><option value="fixed">مبلغ ثابت (جنيه)</option></select>
+            </label>
+          </div>
+          <div class="adm-row">
+            <label class="adm-field">
+              <span>{{ isPercent() ? 'النسبة (1 – 100)' : 'قيمة الخصم (جنيه)' }}</span>
+              <input type="number" min="0" [step]="isPercent() ? 1 : 'any'" inputmode="decimal" formControlName="discountValue" />
+              @if (invalid('discountValue')) { <span class="adm-error">القيمة مطلوبة</span> }
+              @if (form.hasError('percentTooHigh')) { <span class="adm-error">النسبة مينفعش تعدّي 100</span> }
+              @if (form.hasError('percentTooLow')) { <span class="adm-error">النسبة لازم تكون 1 على الأقل</span> }
+            </label>
+            @if (isPercent()) {
+              <label class="adm-field">
+                <span>أقصى خصم (جنيه) <small class="adm-hint">(اختياري)</small></span>
+                <input type="number" min="0" step="any" inputmode="decimal" formControlName="maxDiscount" />
+              </label>
+            }
+            <label class="adm-field">
+              <span>أقل قيمة للطلب (جنيه)</span>
+              <input type="number" min="0" step="any" inputmode="decimal" formControlName="minOrderValue" />
+            </label>
+          </div>
+          <label class="adm-field"><span>ملاحظة داخلية <small class="adm-hint">(العميل مبيشوفهاش)</small></span><input type="text" formControlName="description" maxlength="200" /></label>
+        </section>
+
+        <section class="adm-card">
+          <h2>الصلاحية والاستخدام</h2>
+          <div class="adm-row">
+            <label class="adm-field"><span>يبدأ من <small class="adm-hint">(اختياري)</small></span><input type="date" formControlName="startsAt" /></label>
+            <label class="adm-field"><span>ينتهي في <small class="adm-hint">(اختياري)</small></span><input type="date" formControlName="expiresAt" /></label>
+          </div>
+          <div class="adm-row">
+            <label class="adm-field">
+              <span>أقصى عدد استخدامات <small class="adm-hint">(فاضي = بلا حد)</small></span>
+              <input type="number" min="1" step="1" inputmode="numeric" formControlName="maxUses" />
+            </label>
+            <label class="adm-field">
+              <span>مرات للعميل الواحد</span>
+              <input type="number" min="1" max="100" step="1" inputmode="numeric" formControlName="maxUsesPerUser" />
+              @if (invalid('maxUsesPerUser')) { <span class="adm-error">من 1 لـ 100</span> }
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <aside class="adm-col">
+        <section class="adm-card">
+          <h2>الحالة</h2>
+          <label class="adm-check"><input type="checkbox" formControlName="isActive" /> مفعّل</label>
+          @if (coupon(); as c) {
+            <dl class="adm-dl">
+              <div><dt>اتستخدم</dt><dd class="adm-num">{{ c.usedCount }} مرة</dd></div>
+              @if (c.remainingUses !== null) { <div><dt>المتبقي</dt><dd class="adm-num">{{ c.remainingUses }}</dd></div> }
+            </dl>
+            @if (c.usedCount > 0) { <p class="adm-hint">الكوبون اتستخدم قبل كده، فمينفعش يتحذف. أوقفه بدل كده.</p> }
+          }
+        </section>
+      </aside>
+    </div>
+
+    <div class="adm-savebar">
+      @if (act.error() && !confirmDelete()) { <span class="adm-error" role="alert">{{ act.error() }}</span> }
+      <a class="adm-btn" [routerLink]="listPath">رجوع</a>
+      <button type="submit" class="adm-btn primary" [disabled]="act.busy() === 'save'">{{ act.busy() === 'save' ? 'جاري الحفظ...' : isNew() ? 'إضافة الكوبون' : 'حفظ التعديلات' }}</button>
+    </div>
+  </form>
+
+  <adm-confirm [open]="confirmDelete()" title="حذف الكوبون" message="الكوبون هيتحذف نهائياً. لو اتستخدم قبل كده هيترفض (أوقفه بدل كده)." tone="danger" confirmLabel="حذف"
+    [busy]="act.busy() === 'delete'" [error]="act.error()" (confirmed)="remove()" (closed)="confirmDelete.set(false)" />
+} @else if (state() === 'error') {
+  <adm-page-header title="الكوبون" [back]="listPath" backLabel="كل الكوبونات" />
+  <adm-state kind="error" [message]="loadError()" (retry)="load()" />
+} @else {
+  <adm-state kind="loading" />
+}

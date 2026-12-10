@@ -1,0 +1,39 @@
+<div class="container page">
+  <header class="head">
+    <h1>{{ text.title }}</h1>
+    <p>{{ text.subtitle }}</p>
+  </header>
+
+  @if (!hasAny()) {
+    <p class="empty" role="status">{{ text.empty }}</p>
+  } @else {
+    <ul class="grid">
+      @if (phone(); as p) {
+        <li class="item"><h2>{{ text.phone }}</h2><a class="val" [href]="'tel:' + p" dir="ltr">{{ p }}</a></li>
+      }
+      @if (whatsapp(); as w) {
+        <li class="item"><h2>{{ text.whatsapp }}</h2><a class="val" [href]="w" target="_blank" rel="noopener noreferrer"><span dir="ltr">{{ whatsappNumber() }}</span> · {{ text.whatsappCta }}</a></li>
+      }
+      @if (email(); as e) {
+        <li class="item"><h2>{{ text.email }}</h2><a class="val" [href]="'mailto:' + e" dir="ltr">{{ e }}</a></li>
+      }
+      @if (address(); as a) {
+        <li class="item"><h2>{{ text.address }}</h2><p class="val">{{ a }}</p></li>
+      }
+      @if (hours(); as h) {
+        <li class="item"><h2>{{ text.hours }}</h2><p class="val">{{ h }}</p></li>
+      }
+    </ul>
+
+    @if (socials().length) {
+      <section class="social" aria-label="{{ text.social }}">
+        <h2>{{ text.social }}</h2>
+        <ul>
+          @for (s of socials(); track s.key) {
+            <li><a [href]="s.url" target="_blank" rel="noopener noreferrer">{{ s.label }}</a></li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</div>

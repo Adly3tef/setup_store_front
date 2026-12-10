@@ -1,0 +1,23 @@
+/* ستايل خاص بفورم التسجيل */
+
+/* قوة كلمة المرور */
+.meter { display: flex; align-items: center; gap: 5px; }
+.meter i { flex: 1; height: 4px; border-radius: 4px; background: var(--line); transition: background-color 0.3s; }
+.meter span { font-size: 0.84rem; color: var(--muted); min-width: 48px; }
+.meter[data-level='1'] i:nth-child(-n + 1) { background: #d9534f; }
+.meter[data-level='2'] i:nth-child(-n + 2) { background: #e7a23b; }
+.meter[data-level='3'] i:nth-child(-n + 3) { background: #9bbf4a; }
+.meter[data-level='4'] i:nth-child(-n + 4) { background: var(--success); }
+
+/* شروط كلمة المرور */
+.rules { display: flex; flex-wrap: wrap; gap: 4px 16px; list-style: none; font-size: 0.84rem; color: var(--muted); }
+.rules li { display: inline-flex; align-items: center; gap: 4px; transition: color 0.2s; }
+.rules .ico { width: 13px; height: 13px; opacity: 0.35; }
+.rules li.ok { color: var(--success); }
+.rules li.ok .ico { stroke: var(--success); opacity: 1; }
+
+/* الموافقة على الشروط */
+.terms { align-items: flex-start; font-size: 0.86rem; line-height: 1.7; color: var(--muted); }
+.terms .box { flex: none; margin-top: 3px; }
+.terms a { color: var(--gold-dark); font-weight: 600; }
+.terms a:hover { text-decoration: underline; }

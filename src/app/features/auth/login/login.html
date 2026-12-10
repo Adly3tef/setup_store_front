@@ -1,0 +1,43 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <header class="head rise" style="--i:0">
+    <span class="badge" aria-hidden="true"><svg class="ico"><use href="#i-lock" /></svg></span>
+    <h1>تسجيل الدخول</h1>
+    <p>أهلاً بيك تاني في {{ storeName }}</p>
+  </header>
+
+  <div class="field rise" style="--i:1">
+    <label for="l-email">البريد الإلكتروني</label>
+    <div class="control" [class.has-error]="bad(form.controls.email)">
+      <svg class="ico"><use href="#i-mail" /></svg>
+      <input id="l-email" class="ltr" type="email" inputmode="email" formControlName="email" placeholder="name@example.com" autocomplete="username" />
+    </div>
+    @if (bad(form.controls.email)) { <small class="error" role="alert">{{ msg('email', form.controls.email) }}</small> }
+  </div>
+
+  <div class="field rise" style="--i:2">
+    <label for="l-pass">كلمة المرور</label>
+    <div class="control" [class.has-error]="bad(form.controls.password)">
+      <svg class="ico"><use href="#i-lock" /></svg>
+      <input id="l-pass" class="ltr" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+             placeholder="كلمة المرور" autocomplete="current-password"
+             (keydown)="caps($event)" (keyup)="caps($event)" (blur)="capsOn.set(false)" />
+      <button type="button" class="eye" (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'">
+        <svg class="ico"><use [attr.href]="showPassword() ? '#i-eye-off' : '#i-eye'" /></svg>
+      </button>
+    </div>
+    @if (bad(form.controls.password)) { <small class="error" role="alert">{{ msg('loginPassword', form.controls.password) }}</small> }
+  </div>
+
+  <div class="row rise" style="--i:3">
+    <label class="check"><input type="checkbox" formControlName="remember" /><span class="box"></span>تذكرني</label>
+    <a class="link" routerLink="/forgot-password">نسيت كلمة المرور؟</a>
+  </div>
+
+  @if (serverError()) { <p class="alert rise" style="--i:4" role="alert">{{ serverError() }}</p> }
+
+  <button class="submit rise" style="--i:4" type="submit" [disabled]="submitting()">
+    <span>{{ submitting() ? 'جاري الدخول...' : 'تسجيل الدخول' }}</span>
+  </button>
+  <p class="switch rise" style="--i:5">جديد عندنا؟ <a routerLink="/register" queryParamsHandling="preserve">أنشئ حساب</a></p>
+</form>

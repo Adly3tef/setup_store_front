@@ -1,0 +1,49 @@
+<footer>
+  <div class="container cols">
+    <section class="brand" aria-label="عن المتجر">
+      <p class="name">{{ name() }}</p>
+      @if (about()) { <p class="about">{{ about() }}</p> }
+      @if (social().length) {
+        <ul class="social" aria-label="حساباتنا">
+          @for (s of social(); track s.label) { <li><a [href]="s.url" target="_blank" rel="noopener noreferrer">{{ s.label }}</a></li> }
+        </ul>
+      }
+    </section>
+
+    <nav aria-label="روابط سريعة">
+      <h2>روابط سريعة</h2>
+      <ul>@for (l of quick; track l.path) { <li><a [routerLink]="l.path">{{ l.label }}</a></li> }</ul>
+    </nav>
+
+    @if (categories().length) {
+      <nav aria-label="الأقسام">
+        <h2>الأقسام</h2>
+        <ul>@for (c of categories(); track c._id) { <li><a [routerLink]="[categoryPath, c.slug]">{{ label(c.name) }}</a></li> }</ul>
+      </nav>
+    }
+
+    @if (hasContact()) {
+      <section aria-label="بيانات التواصل">
+        <h2>تواصل معنا</h2>
+        <ul class="contact">
+          @if (phone(); as p) { <li><a [href]="'tel:' + p" dir="ltr">{{ p }}</a></li> }
+          @if (wa(); as w) { <li><a [href]="w" target="_blank" rel="noopener noreferrer">واتساب</a></li> }
+          @if (email(); as e) { <li><a [href]="'mailto:' + e" dir="ltr">{{ e }}</a></li> }
+          @if (address(); as a) { <li>{{ a }}</li> }
+          @if (hours(); as h) { <li>{{ h }}</li> }
+        </ul>
+      </section>
+    }
+  </div>
+
+  <div class="bottom">
+    <div class="container bar">
+      <nav class="legal" aria-label="روابط مهمة">@for (l of legal; track l.path) { <a [routerLink]="l.path">{{ l.label }}</a> }</nav>
+      <p>© {{ year }} {{ name() }}. جميع الحقوق محفوظة.</p>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="to-top" [class.show]="scrolled()" (click)="toTop()" aria-label="العودة لأعلى الصفحة" [attr.tabindex]="scrolled() ? 0 : -1">
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>

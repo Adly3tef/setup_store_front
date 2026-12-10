@@ -1,0 +1,116 @@
+<adm-page-header title="بيع جديد" subtitle="دوّر على المنتج وضيفه للسلة، والنظام بيحسب الخصم ويخصم المخزون" />
+
+@if (done(); as d) {
+  <section class="adm-card pos-done" role="status">
+    <h2>اتسجّل البيع ✓</h2>
+    @if (d.replayed) { <p class="adm-muted">العملية دي كانت اتسجّلت قبل كده، ده نفس البيع (مفيش تكرار).</p> }
+    <dl class="adm-dl">
+      <div><dt>رقم البيع</dt><dd dir="ltr">{{ d.sale.saleNumber }}</dd></div>
+      <div><dt>المجموع الفرعي</dt><dd class="adm-num">{{ money(d.sale.subtotal) }}</dd></div>
+      @if (d.sale.discount) { <div><dt>الخصم @if (d.sale.coupon?.code) { ({{ d.sale.coupon?.code }}) }</dt><dd class="adm-num">- {{ money(d.sale.discount) }}</dd></div> }
+      <div class="adm-total"><dt>الإجمالي</dt><dd class="adm-num">{{ money(d.sale.total) }}</dd></div>
+    </dl>
+    @if (d.sale.customer?.email) { <p class="adm-hint">الفاتورة هتتبعت على {{ d.sale.customer?.email }}.</p> }
+    <div class="adm-actions">
+      <a class="adm-btn" [routerLink]="paths.sale(d.sale._id)">تفاصيل البيع</a>
+      <button type="button" class="adm-btn primary" (click)="newSale()">بيع جديد</button>
+    </div>
+  </section>
+} @else {
+  <div class="pos-split">
+    <section class="adm-card pos-products" aria-label="المنتجات">
+      <label class="adm-search">
+        <svg class="ico" aria-hidden="true"><use href="#i-search" /></svg>
+        <input type="search" placeholder="اسم المنتج أو كود SKU" aria-label="بحث عن منتج" (input)="onSearch($event)" />
+      </label>
+
+      @if (loadError()) {
+        <p class="adm-error" role="alert">{{ loadError() }} <button type="button" class="adm-btn" (click)="retry()">إعادة المحاولة</button></p>
+      } @else if (loading() && !results().length) {
+        <p class="adm-muted">جاري التحميل...</p>
+      } @else if (!results().length) {
+        <p class="adm-muted">مفيش منتجات متاحة بالبحث ده (المتاح بس اللي بيظهر).</p>
+      } @else {
+        <ul class="pos-list" [class.busy]="loading()">
+          @for (p of results(); track p._id) {
+            <li>
+              @if (p.image) { <img [src]="p.image | img: 120" alt="" width="56" height="56" loading="lazy" /> } @else { <span class="pos-noimg" aria-hidden="true"></span> }
+              <div class="pos-info">
+                <strong>{{ label(p.name) }}</strong>
+                <small dir="ltr">{{ p.sku }}</small>
+                <span class="pos-price">
+                  {{ money(p.unitPrice) }}
+                  @if (p.hasActiveDiscount) { <s>{{ money(p.originalPrice) }}</s> }
+                </span>
+                <small [class.low]="p.stock <= 3">المخزون: {{ p.stock }}</small>
+              </div>
+              <button type="button" class="adm-btn primary" [disabled]="(inCart().get(p._id) ?? 0) >= p.stock" (click)="add(p)" [attr.aria-label]="'إضافة ' + label(p.name)">
+                {{ inCart().get(p._id) ? '+ ' + inCart().get(p._id) : 'إضافة' }}
+              </button>
+            </li>
+          }
+        </ul>
+        @if (pages() > 1) {
+          <div class="pos-pager">
+            <button type="button" class="adm-btn" [disabled]="page() <= 1" (click)="go(page() - 1)">السابق</button>
+            <span class="adm-muted">{{ page() }} / {{ pages() }}</span>
+            <button type="button" class="adm-btn" [disabled]="page() >= pages()" (click)="go(page() + 1)">التالي</button>
+          </div>
+        }
+      }
+    </section>
+
+    <aside class="adm-card pos-cart" aria-label="السلة">
+      <h2>السلة @if (pieces()) { <small class="adm-muted">({{ pieces() }} قطعة)</small> }</h2>
+
+      @if (cart().length) {
+        <ul class="pos-lines">
+          @for (l of cart(); track l.product._id; let i = $index) {
+            <li>
+              <div class="pos-info">
+                <strong>{{ label(l.product.name) }}</strong>
+                <small>{{ money(l.product.unitPrice) }} × {{ l.qty }} = <b>{{ money(l.product.unitPrice * l.qty) }}</b></small>
+              </div>
+              <div class="pos-qty">
+                <button type="button" class="adm-btn" (click)="setQty(i, l.qty - 1)" [disabled]="l.qty <= 1" aria-label="تقليل">−</button>
+                <input type="number" inputmode="numeric" min="1" [max]="l.product.stock" [value]="l.qty" (change)="onQty(i, $event)" [attr.aria-label]="'كمية ' + label(l.product.name)" />
+                <button type="button" class="adm-btn" (click)="setQty(i, l.qty + 1)" [disabled]="l.qty >= l.product.stock" aria-label="زيادة">+</button>
+                <button type="button" class="adm-btn danger" (click)="remove(i)" aria-label="حذف">✕</button>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else { <p class="adm-muted">السلة فاضية. اضغط "إضافة" على أي منتج.</p> }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="pos-form" novalidate>
+        <h3>بيانات العميل <small class="adm-muted">(اختياري)</small></h3>
+        <label class="adm-field"><span>الاسم</span><input type="text" formControlName="name" maxlength="80" autocomplete="off" /></label>
+        <label class="adm-field"><span>الموبايل</span>
+          <input type="tel" dir="ltr" formControlName="phone" inputmode="tel" autocomplete="off" placeholder="01XXXXXXXXX" />
+          @if (form.controls.phone.touched && form.controls.phone.invalid) { <span class="adm-error">رقم موبايل مصري صحيح</span> }
+        </label>
+        <label class="adm-field"><span>الإيميل (لإرسال الفاتورة)</span>
+          <input type="email" dir="ltr" formControlName="email" autocomplete="off" />
+          @if (form.controls.email.touched && form.controls.email.invalid) { <span class="adm-error">إيميل غير صحيح</span> }
+        </label>
+        <label class="adm-field"><span>كود الخصم</span>
+          <input type="text" dir="ltr" formControlName="coupon" autocomplete="off" maxlength="30" />
+          @if (form.controls.coupon.touched && form.controls.coupon.invalid) { <span class="adm-error">كود غير صالح</span> }
+          <small class="adm-hint">الكوبون محتاج موبايل العميل، والخصم بيتحسب بعد التسجيل.</small>
+        </label>
+        <label class="adm-field"><span>ملاحظات</span><textarea rows="2" maxlength="300" formControlName="notes"></textarea></label>
+
+        <dl class="adm-dl">
+          <div class="adm-total"><dt>المجموع (قبل الخصم)</dt><dd class="adm-num">{{ money(subtotal()) }}</dd></div>
+        </dl>
+
+        @if (act.error()) { <p class="adm-error" role="alert">{{ act.error() }}</p> }
+
+        <div class="adm-actions">
+          <button type="button" class="adm-btn" (click)="clear()" [disabled]="!!act.busy() || (!cart().length && form.pristine)">تفريغ</button>
+          <button type="submit" class="adm-btn primary" [disabled]="!!act.busy() || !cart().length">{{ act.busy() ? 'جاري التسجيل...' : 'تسجيل البيع' }}</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+}

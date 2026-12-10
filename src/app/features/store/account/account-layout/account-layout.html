@@ -1,0 +1,14 @@
+<div class="container page">
+  <h1>حسابي</h1>
+
+  <div class="layout">
+    <nav class="menu" aria-label="قايمة حسابي">
+      @for (l of links(); track l.path) {
+        <a [routerLink]="l.path" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: l.exact }">{{ l.label }}</a>
+      }
+      <button type="button" class="logout" (click)="logout()">تسجيل الخروج</button>
+    </nav>
+
+    <div class="content"><router-outlet /></div>
+  </div>
+</div>

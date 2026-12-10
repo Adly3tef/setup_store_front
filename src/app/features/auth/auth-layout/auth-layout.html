@@ -1,0 +1,21 @@
+<section class="page" [class.is-login]="mode() === 'login'">
+  <span class="orb o1" aria-hidden="true"></span>
+  <span class="orb o2" aria-hidden="true"></span>
+
+  <div class="card">
+    <!-- ===== الجانب البصري (بيتحرك يمين/شمال) ===== -->
+    <aside class="art">
+      <canvas #stage class="stage" [class.ready]="sceneReady()" aria-label="مجسم ثلاثي الأبعاد لقطعة أثاث، اسحب لتدويرها"></canvas>
+
+      <div class="art-top" dir="rtl">
+        <span class="pill"><svg class="ico"><use href="#i-bag" /></svg>{{ storeName }}</span>
+      </div>
+    </aside>
+
+    <!-- ===== الفورمات: الاتنين موجودين والنشط بس هو الظاهر (عشان الانتقال الناعم) ===== -->
+    <div class="forms" dir="rtl">
+      <app-register [active]="mode() === 'register'" />
+      <app-login [active]="mode() === 'login'" />
+    </div>
+  </div>
+</section>

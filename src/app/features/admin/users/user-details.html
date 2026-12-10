@@ -1,0 +1,69 @@
+@if (user(); as u) {
+  <adm-page-header [title]="u.name" [back]="listPath" backLabel="كل العملاء">
+    <span [class]="'adm-chip ' + (u.isActive ? 'good' : 'bad')">{{ u.isActive ? 'شغّال' : 'موقوف' }}</span>
+    @if (u.role === 'customer') { <adm-notify [userId]="u._id" [name]="u.name" /> }
+  </adm-page-header>
+
+  <div class="adm-split">
+    <div class="adm-col">
+      <section class="adm-card">
+        <h2>الإحصائيات</h2>
+        @if (data()?.stats; as s) {
+          <dl class="adm-dl">
+            <div><dt>إجمالي الطلبات</dt><dd class="adm-num">{{ s.orders }}</dd></div>
+            <div><dt>اتسلّمت</dt><dd class="adm-num">{{ s.deliveredOrders }}</dd></div>
+            <div><dt>اتلغت</dt><dd class="adm-num">{{ s.cancelledOrders }}</dd></div>
+            <div><dt>إجمالي المدفوع</dt><dd class="adm-num">{{ money(s.totalPaid) }}</dd></div>
+            <div><dt>طلبات التجهيز</dt><dd class="adm-num">{{ s.fitoutRequests }}</dd></div>
+          </dl>
+        }
+      </section>
+    </div>
+    <aside class="adm-col">
+      <section class="adm-card">
+        <h2>بيانات التواصل</h2>
+        <dl class="adm-dl">
+          <div><dt>الموبايل</dt><dd dir="ltr">{{ u.phone || '—' }}</dd></div>
+          <div><dt>الإيميل</dt><dd dir="ltr">{{ u.email || '—' }}</dd></div>
+          <div><dt>سجّل في</dt><dd>{{ u.createdAt ? when(u.createdAt) : '—' }}</dd></div>
+          <div><dt>آخر دخول</dt><dd>{{ u.lastLoginAt ? when(u.lastLoginAt) : '—' }}</dd></div>
+        </dl>
+      </section>
+      <section class="adm-card">
+        <h2>إجراءات</h2>
+        <div class="adm-stack">
+          <button type="button" class="adm-btn" [class.danger]="u.isActive" (click)="act.clearError(); confirmStatus.set(true)">{{ u.isActive ? 'إيقاف الحساب' : 'تفعيل الحساب' }}</button>
+          @if (u.role !== 'admin') { <adm-purge path="/admin/users" [id]="u._id" noun="الحساب" note="بيمسح الحساب وسلّته وتقييماته. طلباته وعمليات البيع بتفضل في السجل." (deleted)="afterDelete()" /> }
+          @if (u.role === 'employee') {
+            <button type="button" class="adm-btn" (click)="act.clearError(); confirmRole.set(true)">إلغاء صفة الموظف</button>
+          } @else if (u.role === 'customer') {
+            <button type="button" class="adm-btn" (click)="act.clearError(); confirmRole.set(true)">تعيين كموظف</button>
+          }
+          <button type="button" class="adm-btn" (click)="openReset()">تغيير كلمة السر</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <adm-confirm [open]="confirmStatus()" [title]="u.isActive ? 'إيقاف الحساب' : 'تفعيل الحساب'"
+    [message]="u.isActive ? 'العميل مش هيقدر يسجّل دخول لحد ما تفعّله تاني.' : 'العميل هيقدر يدخل ويطلب تاني.'"
+    [tone]="u.isActive ? 'danger' : 'primary'" [busy]="act.busy() === 'status'" [error]="act.error()" (confirmed)="toggle()" (closed)="confirmStatus.set(false)" />
+
+  <adm-confirm [open]="confirmRole()" [title]="u.role === 'employee' ? 'إلغاء صفة الموظف' : 'تعيين كموظف'"
+    [message]="u.role === 'employee' ? 'هيرجع حساب عادي ومش هيقدر يدخل نقطة البيع.' : 'هيقدر يسجّل مبيعات من نقطة البيع، ومش هيقدر يستخدم السلة والطلبات كعميل.'"
+    [busy]="act.busy() === 'role'" [error]="act.error()" (confirmed)="toggleRole()" (closed)="confirmRole.set(false)" />
+
+  <adm-confirm [open]="confirmReset()" title="تغيير كلمة السر" confirmLabel="تغيير" [busy]="act.busy() === 'reset'" [error]="act.error()" (confirmed)="reset()" (closed)="confirmReset.set(false)">
+    <label class="adm-field">
+      <span>كلمة السر الجديدة (8 حروف على الأقل)</span>
+      <input type="text" dir="ltr" autocomplete="off" [formControl]="password" maxlength="64" />
+      @if (password.touched && password.invalid) { <span class="adm-error">8 حروف على الأقل</span> }
+    </label>
+    <p class="adm-hint">بلّغ العميل بالكلمة الجديدة بالموبايل.</p>
+  </adm-confirm>
+} @else if (state() === 'error') {
+  <adm-page-header title="العميل" [back]="listPath" backLabel="كل العملاء" />
+  <adm-state kind="error" [message]="loadError()" (retry)="load()" />
+} @else {
+  <adm-state kind="loading" />
+}

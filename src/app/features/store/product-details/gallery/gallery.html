@@ -1,0 +1,34 @@
+<div class="main">
+  @if (current(); as img) {
+    <button type="button" class="zoom-btn" (click)="openZoom()" aria-label="تكبير الصورة">
+      <img [src]="img.url | img:900" [alt]="alt()" fetchpriority="high" decoding="async" />
+      <span class="hint" aria-hidden="true">اضغط للتكبير</span>
+    </button>
+  } @else {
+    <svg class="ico placeholder" aria-hidden="true"><use href="#i-bag" /></svg>
+  }
+</div>
+
+@if (images().length > 1) {
+  <ul class="thumbs" aria-label="صور المنتج">
+    @for (img of images(); track img.key; let i = $index) {
+      <li>
+        <button type="button" [class.active]="i === selected()" (click)="select(i)"
+                [attr.aria-label]="'صورة ' + (i + 1) + ' من ' + images().length" [attr.aria-current]="i === selected() ? 'true' : null">
+          <img [src]="img.url | img:160" alt="" loading="lazy" decoding="async" />
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+<dialog #zoom class="zoom" aria-label="معاينة الصورة" (click)="$event.target === zoom ? closeZoom() : null">
+  @if (current(); as img) {
+    <img [src]="img.url | img:1600" [alt]="alt()" decoding="async" />
+  }
+  <button type="button" class="close" (click)="closeZoom()" aria-label="إغلاق">×</button>
+  @if (images().length > 1) {
+    <button type="button" class="arrow prev" (click)="step(-1)" aria-label="السابقة">›</button>
+    <button type="button" class="arrow next" (click)="step(1)" aria-label="التالية">‹</button>
+  }
+</dialog>

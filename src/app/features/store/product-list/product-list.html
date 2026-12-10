@@ -1,0 +1,111 @@
+<div class="container page">
+  <header class="head">
+    <h1>{{ heading() }}</h1>
+    @if (description()) { <p class="desc">{{ description() }}</p> }
+  </header>
+
+  @if (notFound()) {
+    <div class="state" role="status">
+      <p>{{ text.categoryNotFound }}</p>
+      <a class="btn" [routerLink]="storePath">تصفح كل المنتجات</a>
+    </div>
+  } @else {
+    <div class="layout">
+      <!-- الفلاتر (اليمين على الديسكتوب، وتتفتح بزرار على الموبايل) -->
+      <aside class="side">
+        <button type="button" class="filters-toggle" (click)="toggleFilters()"
+                [attr.aria-expanded]="filtersOpen()" aria-controls="filters-panel">
+          تصفية وترتيب @if (hasFilters()) { <span class="dot" aria-label="فيه فلاتر مفعّلة"></span> }
+        </button>
+
+        <div id="filters-panel" class="filters" [class.open]="filtersOpen()">
+          @if (showCategories && sidebarCategories().length) {
+            <nav class="block" aria-label="الأقسام">
+              <h2>الأقسام</h2>
+              <ul class="cats">
+                <li><a [routerLink]="storePath" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">كل المنتجات</a></li>
+                @for (c of sidebarCategories(); track c._id) {
+                  <li><a [routerLink]="[categoryPath, c.slug]" routerLinkActive="active" ariaCurrentWhenActive="page">{{ label(c.name) }}</a></li>
+                }
+              </ul>
+            </nav>
+          }
+
+          <form class="block" (submit)="applyPrice($event, min.value, max.value)" novalidate>
+            <h2 id="price-title">السعر (ج.م)</h2>
+            <div class="price-row" role="group" aria-labelledby="price-title">
+              <input #min type="number" inputmode="numeric" min="0" step="1" name="min" placeholder="من" aria-label="أقل سعر"
+                     [value]="query().minPrice ?? ''" [attr.aria-invalid]="priceError() ? 'true' : null" />
+              <span aria-hidden="true">–</span>
+              <input #max type="number" inputmode="numeric" min="0" step="1" name="max" placeholder="إلى" aria-label="أعلى سعر"
+                     [value]="query().maxPrice ?? ''" [attr.aria-invalid]="priceError() ? 'true' : null" />
+            </div>
+            @if (priceError(); as err) { <p class="field-error" role="alert">{{ err }}</p> }
+            <button type="submit" class="btn small">تطبيق</button>
+          </form>
+
+          <label class="in-stock">
+            <input type="checkbox" [checked]="query().inStock" (change)="setInStock($any($event.target).checked)" />
+            المتوفر فقط
+          </label>
+
+          @if (hasFilters()) {
+            <button type="button" class="clear" (click)="clearFilters()">مسح الفلاتر</button>
+          }
+        </div>
+      </aside>
+
+      <!-- النتايج -->
+      <section class="results" aria-live="polite" [attr.aria-busy]="state().status === 'loading'">
+        @switch (state().status) {
+          @case ('loading') {
+            <ul class="grid" aria-label="جاري تحميل المنتجات">
+              @for (_ of placeholders; track $index) { <li class="skeleton"></li> }
+            </ul>
+          }
+          @case ('error') {
+            <div class="state" role="alert">
+              <p>{{ text.error }}</p>
+              <button type="button" class="btn" (click)="retry()">إعادة المحاولة</button>
+            </div>
+          }
+          @case ('idle') {
+            <div class="state"><p>{{ text.searchPrompt }}</p></div>
+          }
+          @default {
+            @if (ready(); as r) {
+              @if (r.items.length) {
+                <div class="toolbar">
+                  <p class="count">{{ r.total }} منتج</p>
+                  <label class="sort">
+                    <span>الترتيب:</span>
+                    <select class="select" [value]="query().sort" (change)="setSort($any($event.target).value)">
+                      @for (o of sortOptions; track o.value) { <option [value]="o.value" [selected]="o.value === query().sort">{{ o.label }}</option> }
+                    </select>
+                  </label>
+                </div>
+                @if (chips().length) {
+                  <ul class="chips" aria-label="الفلاتر المفعّلة">
+                    @for (c of chips(); track c.key) {
+                      <li><button type="button" class="chip" (click)="c.remove()" [attr.aria-label]="'إزالة فلتر ' + c.label">{{ c.label }} <span aria-hidden="true">×</span></button></li>
+                    }
+                    <li><button type="button" class="clear" (click)="clearFilters()">مسح الكل</button></li>
+                  </ul>
+                }
+                <ul class="grid">
+                  @for (p of r.items; track p._id) { <li><app-product-card [product]="p" /></li> }
+                </ul>
+                <app-pagination class="pager" [page]="query().page" [pages]="r.pages" />
+              } @else {
+                <div class="state">
+                  <p>{{ hasFilters() ? text.emptyFiltered : text.empty }}</p>
+                  @if (hasFilters()) { <button type="button" class="btn" (click)="clearFilters()">مسح الفلاتر</button> }
+                </div>
+              }
+            }
+          }
+        }
+      </section>
+    </div>
+  }
+</div>

@@ -1,0 +1,67 @@
+@if (state() === 'ready') {
+  <adm-page-header [title]="title()" [back]="listPath" backLabel="كل القطاعات" />
+
+  <form [formGroup]="form" (ngSubmit)="save()" class="adm-pform" novalidate>
+    <div class="adm-split">
+      <div class="adm-col">
+        <section class="adm-card">
+          <h2>بيانات القطاع</h2>
+          <label class="adm-field">
+            <span>الاسم بالعربي</span>
+            <input type="text" formControlName="nameAr" maxlength="100" />
+            @if (invalid('nameAr')) { <span class="adm-error">الاسم مطلوب (حرفين على الأقل)</span> }
+          </label>
+          <div class="adm-row">
+            <label class="adm-field"><span>الاسم بالإنجليزي <small class="adm-hint">(اختياري)</small></span><input type="text" formControlName="nameEn" maxlength="100" dir="ltr" /></label>
+            <label class="adm-field">
+              <span>الرابط (slug) <small class="adm-hint">{{ isNew() ? '(سيبه فاضي ويتولّد)' : '(ثابت)' }}</small></span>
+              <input type="text" formControlName="slug" dir="ltr" [readonly]="!isNew()" />
+              @if (invalid('slug')) { <span class="adm-error">حروف وأرقام وشرطات بس</span> }
+            </label>
+          </div>
+          <label class="adm-field"><span>وصف بالعربي</span><textarea rows="3" maxlength="500" formControlName="descAr"></textarea></label>
+          <label class="adm-field"><span>وصف بالإنجليزي <small class="adm-hint">(اختياري)</small></span><textarea rows="2" maxlength="500" formControlName="descEn" dir="ltr"></textarea></label>
+        </section>
+
+        <section class="adm-card">
+          <h2>فورم طلب التجهيز</h2>
+          <p class="adm-muted">الأسئلة اللي العميل بيجاوب عليها لما يطلب تجهيز لمنشأة من القطاع ده. تغيير «المفتاح» لحقل موجود بيخلّي إجابات الطلبات القديمة متتعرفش.</p>
+          <adm-form-fields-editor [fields]="form.controls.fields" />
+        </section>
+      </div>
+
+      <aside class="adm-col">
+        <section class="adm-card">
+          <h2>النشر</h2>
+          <label class="adm-check"><input type="checkbox" formControlName="isActive" /> ظاهر في المتجر</label>
+        </section>
+        <section class="adm-card">
+          <h2>الصورة</h2>
+          @if (!isNew()) {
+            @if (sector()?.image; as img) { <img class="adm-preview" [src]="img.url" alt="" /> }
+            <div class="adm-actions" style="justify-content: flex-start">
+              <label class="adm-btn" [class.disabled]="act.busy() === 'image'">
+                {{ act.busy() === 'image' ? 'جاري الرفع...' : sector()?.image ? 'استبدال الصورة' : 'رفع صورة' }}
+                <input type="file" class="adm-file" [accept]="accept" (change)="onImage($event)" [disabled]="!!act.busy()" />
+              </label>
+              @if (sector()?.image) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="removeImage()">حذف الصورة</button> }
+            </div>
+            @if (imageError()) { <p class="adm-error" role="alert">{{ imageError() }}</p> }
+            <p class="adm-hint">JPG / PNG / WEBP حتى 5 ميجا.</p>
+          } @else { <p class="adm-muted">احفظ القطاع الأول وبعدها ارفع صورته.</p> }
+        </section>
+      </aside>
+    </div>
+
+    <div class="adm-savebar">
+      @if (act.error()) { <span class="adm-error" role="alert">{{ act.error() }}</span> }
+      <a class="adm-btn" [routerLink]="listPath">رجوع</a>
+      <button type="submit" class="adm-btn primary" [disabled]="act.busy() === 'save'">{{ act.busy() === 'save' ? 'جاري الحفظ...' : isNew() ? 'إضافة القطاع' : 'حفظ التعديلات' }}</button>
+    </div>
+  </form>
+} @else if (state() === 'error') {
+  <adm-page-header title="القطاع" [back]="listPath" backLabel="كل القطاعات" />
+  <adm-state kind="error" [message]="loadError()" (retry)="load()" />
+} @else {
+  <adm-state kind="loading" />
+}

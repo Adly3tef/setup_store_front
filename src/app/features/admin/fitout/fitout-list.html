@@ -1,0 +1,39 @@
+<adm-page-header title="طلبات التجهيز" subtitle="طلبات تجهيز المنشآت المرسلة من العملاء" />
+
+<div class="adm-filters">
+  <adm-search placeholder="رقم المرجع أو المشروع أو العميل أو التليفون" [value]="filters()['q'] || ''" (searched)="list.setFilters({ q: $event })" />
+  <select class="adm-select" aria-label="حالة الطلب" (change)="onStatus($event)">
+    <option value="" [selected]="!filters()['status']">كل الحالات</option>
+    @for (s of statuses; track s.value) { <option [value]="s.value" [selected]="filters()['status'] === s.value">{{ s.label }}</option> }
+  </select>
+</div>
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>المرجع</th><th>الميزانية</th><th>العميل</th><th>القطاع</th><th>المكان</th><th>التاريخ</th><th>الحالة</th></tr></thead>
+        <tbody>
+          @for (r of page.items; track r._id) {
+            <tr>
+              <td data-label="المرجع"><a class="adm-link" [routerLink]="path(r._id)">{{ r.referenceNumber ?? '—' }}</a></td>
+              <td data-label="الميزانية">{{ r.expectedBudget != null ? money(r.expectedBudget) : '—' }}@if (r.attachmentsCount) { <br /><small class="adm-muted">{{ r.attachmentsCount }} مرفق</small> }</td>
+              <td data-label="العميل">{{ r.contact?.name }}<br /><small class="adm-muted" dir="ltr">{{ r.contact?.phone }}</small></td>
+              <td data-label="القطاع">{{ label(r.sectorSnapshot?.name) }}</td>
+              <td data-label="المكان">{{ r.location?.governorate }}@if (r.location?.city) { - {{ r.location?.city }} }</td>
+              <td data-label="التاريخ">{{ date(r.submittedAt) }}</td>
+              <td data-label="الحالة"><app-fitout-status-badge [status]="r.status" />@if (r.customerApprovedAt) { <br /><span class="adm-chip good">✅ العميل وافق</span> }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else {
+    <adm-state kind="empty" message="مفيش طلبات بالفلاتر دي." />
+  }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else {
+  <adm-state kind="loading" />
+}

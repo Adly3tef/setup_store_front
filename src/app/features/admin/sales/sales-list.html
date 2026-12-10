@@ -1,0 +1,33 @@
+<adm-page-header title="مبيعات الفرع" subtitle="كل عمليات البيع اللي سجّلها الموظفين">
+  @if (ready()?.items?.length) {
+    <adm-purge mode="all" path="/admin/sales" noun="عملية البيع" plural="عمليات البيع" note="بيمسح مبيعات كل الموظفين، ومش بيرجّع المخزون." (deleted)="list.reload()" />
+  }
+</adm-page-header>
+
+<div class="adm-filters">
+  <adm-search placeholder="رقم البيع أو الموظف أو العميل" [value]="filters()['q'] || ''" (searched)="list.setFilters({ q: $event })" />
+  <select class="adm-select" aria-label="الحالة" (change)="set('status', $event)">
+    <option value="" [selected]="!filters()['status']">كل الحالات</option>
+    @for (s of statuses; track s.value) { <option [value]="s.value" [selected]="filters()['status'] === s.value">{{ s.label }}</option> }
+  </select>
+  <label class="adm-field inline"><span>من</span><input type="date" [value]="filters()['from'] || ''" (change)="set('from', $event)" /></label>
+  <label class="adm-field inline"><span>إلى</span><input type="date" [value]="filters()['to'] || ''" (change)="set('to', $event)" /></label>
+  @if (filters()['employee']) { <button type="button" class="adm-btn" (click)="list.setFilters({ employee: '' })">إلغاء فلتر الموظف ✕</button> }
+</div>
+
+@if (summary(); as t) {
+  <div class="adm-grid kpis">
+    <div class="adm-kpi"><span>العمليات</span><strong>{{ t.sales }}</strong></div>
+    <div class="adm-kpi"><span>القطع</span><strong>{{ t.pieces }}</strong></div>
+    <div class="adm-kpi"><span>الإجمالي (بعد المرتجع)</span><strong>{{ money(t.amount) }}</strong></div>
+  </div>
+}
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <adm-sales-table [items]="page.items" (deleted)="list.reload()" />
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else { <adm-state kind="empty" message="مفيش مبيعات بالفلاتر دي." /> }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else { <adm-state kind="loading" /> }

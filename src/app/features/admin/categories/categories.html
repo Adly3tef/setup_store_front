@@ -1,0 +1,100 @@
+<adm-page-header title="أقسام المنتجات" subtitle="الأقسام اللي بتظهر في المتجر. رتّبها بالأسهم، والقسم اللي فيه منتجات متقدرش تحذفه (اخفيه بدل كده).">
+  <button type="button" class="adm-btn primary" (click)="startNew()">+ قسم جديد</button>
+</adm-page-header>
+
+@if (items(); as list) {
+  <div class="adm-split">
+    <section class="adm-card">
+      <h2>الأقسام ({{ list.length }})</h2>
+      @if (list.length) {
+        <ul class="adm-list">
+          @for (c of list; track c._id; let i = $index) {
+            <li [class.sel]="editing()?._id === c._id">
+              <span class="adm-thumb">
+                @if (c.image) { <img [src]="c.image.url" alt="" loading="lazy" /> } @else { <svg class="ico" aria-hidden="true"><use href="#i-box" /></svg> }
+              </span>
+              <span class="adm-grow">
+                <strong>{{ label(c.name) }}</strong>
+                <small class="adm-muted" dir="ltr">{{ c.slug }}</small>
+                <span class="adm-chips">
+                  @if (!c.isActive) { <span class="adm-chip bad">مخفي</span> }
+                  @if (c.isActive && !c.showInNavbar) { <span class="adm-chip">مش في القايمة العلوية</span> }
+                </span>
+              </span>
+              <span class="adm-row-actions">
+                <button type="button" class="adm-btn" [disabled]="i === 0 || !!act.busy()" (click)="move(i, -1)" aria-label="لفوق">▲</button>
+                <button type="button" class="adm-btn" [disabled]="i === list.length - 1 || !!act.busy()" (click)="move(i, 1)" aria-label="لتحت">▼</button>
+                <button type="button" class="adm-btn" (click)="startEdit(c)">تعديل</button>
+              </span>
+            </li>
+          }
+        </ul>
+      } @else { <p class="adm-muted">مفيش أقسام لسه. أضف أول قسم.</p> }
+    </section>
+
+    @if (mode().kind !== 'closed') {
+      <section class="adm-card adm-sticky">
+        <div class="adm-card-head">
+          <h2>{{ mode().kind === 'new' ? 'قسم جديد' : 'تعديل القسم' }}</h2>
+          <button type="button" class="adm-btn" (click)="close()">إغلاق</button>
+        </div>
+        <form class="adm-form" [formGroup]="form" (ngSubmit)="save()">
+          <label class="adm-field">
+            <span>الاسم بالعربي</span>
+            <input type="text" formControlName="nameAr" maxlength="100" />
+            @if (form.controls.nameAr.touched && form.controls.nameAr.invalid) { <span class="adm-error">الاسم مطلوب (حرفين على الأقل)</span> }
+          </label>
+          <label class="adm-field">
+            <span>الاسم بالإنجليزي <small class="adm-hint">(اختياري)</small></span>
+            <input type="text" formControlName="nameEn" maxlength="100" dir="ltr" />
+          </label>
+          <label class="adm-field">
+            <span>الرابط (slug) <small class="adm-hint">{{ mode().kind === 'new' ? '(سيبه فاضي ويتولّد من الاسم)' : '(مش بيتغيّر من هنا)' }}</small></span>
+            <input type="text" formControlName="slug" dir="ltr" />
+            @if (form.controls.slug.invalid) { <span class="adm-error">حروف وأرقام وشرطات بس</span> }
+          </label>
+          <label class="adm-field">
+            <span>وصف بالعربي <small class="adm-hint">(اختياري)</small></span>
+            <textarea rows="2" maxlength="500" formControlName="descAr"></textarea>
+          </label>
+          <label class="adm-field">
+            <span>وصف بالإنجليزي <small class="adm-hint">(اختياري)</small></span>
+            <textarea rows="2" maxlength="500" formControlName="descEn" dir="ltr"></textarea>
+          </label>
+          <label class="adm-check"><input type="checkbox" formControlName="isActive" /> ظاهر في المتجر</label>
+          <label class="adm-check"><input type="checkbox" formControlName="showInNavbar" /> يظهر في القايمة العلوية</label>
+          @if (act.error() && !deleting()) { <p class="adm-error" role="alert">{{ act.error() }}</p> }
+          <div class="adm-actions">
+            <button type="submit" class="adm-btn primary" [disabled]="act.busy() === 'save'">{{ act.busy() === 'save' ? 'جاري الحفظ...' : 'حفظ' }}</button>
+          </div>
+        </form>
+
+        @if (editing(); as c) {
+          <div class="adm-sub">
+            <h2>صورة القسم</h2>
+            @if (c.image) { <img class="adm-preview" [src]="c.image.url" alt="" /> }
+            <div class="adm-actions" style="justify-content: flex-start">
+              <label class="adm-btn" [class.disabled]="act.busy() === 'image'">
+                {{ act.busy() === 'image' ? 'جاري الرفع...' : c.image ? 'استبدال الصورة' : 'رفع صورة' }}
+                <input type="file" class="adm-file" [accept]="accept" (change)="onImage($event)" [disabled]="!!act.busy()" />
+              </label>
+              @if (c.image) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="removeImage()">حذف الصورة</button> }
+            </div>
+            @if (imageError()) { <p class="adm-error" role="alert">{{ imageError() }}</p> }
+            <p class="adm-hint">JPG / PNG / WEBP حتى 5 ميجا.</p>
+          </div>
+          <div class="adm-actions" style="justify-content: flex-start">
+            <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="askDelete(c)">حذف القسم</button>
+          </div>
+        }
+      </section>
+    }
+  </div>
+
+  <adm-confirm [open]="!!deleting()" title="حذف القسم" [message]="'هيتحذف القسم «' + label(deleting()?.name) + '» نهائياً. لو فيه منتجات هيترفض.'"
+    tone="danger" confirmLabel="حذف" [busy]="act.busy() === 'delete'" [error]="act.error()" (confirmed)="confirmDelete()" (closed)="deleting.set(null)" />
+} @else if (loadError()) {
+  <adm-state kind="error" [message]="loadError()!" (retry)="load()" />
+} @else {
+  <adm-state kind="loading" />
+}

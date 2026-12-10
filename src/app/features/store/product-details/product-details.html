@@ -1,0 +1,120 @@
+<div class="container page">
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="layout" aria-busy="true" aria-label="جاري تحميل المنتج">
+        <div class="skeleton gallery-skel"></div>
+        <div class="skeleton info-skel"></div>
+      </div>
+    }
+    @case ('notFound') {
+      <div class="state" role="status">
+        <p>{{ text.notFound }}</p>
+        <a class="btn" [routerLink]="storePath">تصفح كل المنتجات</a>
+      </div>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <p>{{ text.error }}</p>
+        <button type="button" class="btn" (click)="retry()">إعادة المحاولة</button>
+      </div>
+    }
+    @default {
+      @if (product(); as p) {
+        <nav class="crumbs" aria-label="مسار الصفحة">
+          <a [routerLink]="homePath">{{ text.home }}</a>
+          @if (p.category; as c) {
+            <span aria-hidden="true">›</span>
+            <a [routerLink]="[categoryPath, c.slug]">{{ label(c.name) }}</a>
+          }
+          <span aria-hidden="true">›</span>
+          <span aria-current="page">{{ name() }}</span>
+        </nav>
+
+        <div class="layout">
+          <app-product-gallery [images]="p.images" [alt]="name()" />
+
+          <div class="info">
+            <h1>{{ name() }}</h1>
+            @if (p.sku) { <p class="sku">{{ text.skuLabel }}: <span dir="ltr">{{ p.sku }}</span></p> }
+
+            <p class="prices">
+              <strong class="price">{{ price() }}</strong>
+              @if (oldPrice(); as old) {
+                <s class="old"><span class="sr-only">السعر قبل الخصم </span>{{ old }}</s>
+                <span class="discount">خصم <span dir="ltr">{{ percent() }}%</span></span>
+              }
+            </p>
+
+            <p class="stock" [class.out]="!inStock()" [class.low]="lowStock()">{{ stockNote() }}</p>
+
+            @if (description()) { <p class="desc">{{ description() }}</p> }
+
+            @if (inStock()) {
+              <div class="buy">
+                <div class="qty">
+                  <span id="qty-label" class="qty-label">{{ text.quantity }}</span>
+                  <app-quantity-stepper [value]="quantity()" [max]="maxQty()" [label]="name()" (valueChange)="quantity.set($event)" aria-labelledby="qty-label" />
+                  @if (maxQty() > 1) { <span class="qty-hint">{{ text.maxQty(maxQty()) }}</span> }
+                </div>
+                <app-add-to-cart class="cta" [productId]="p._id" [name]="name()" [inStock]="inStock()" [quantity]="quantity()" />
+              </div>
+            } @else {
+              <app-add-to-cart [productId]="p._id" [name]="name()" [inStock]="false" />
+            }
+
+            <section class="delivery" aria-label="التوصيل والدفع">
+              <h2>التوصيل والدفع</h2>
+              <ul>
+                @if (shipping(); as ship) { <li>{{ ship }}</li> }
+                <li>الدفع كاش عند الاستلام</li>
+                <li>أي استفسار؟ <a [routerLink]="contactPath">كلّمنا</a> · <a [routerLink]="termsPath">الشروط والأحكام</a></li>
+              </ul>
+            </section>
+
+            @if (sectors().length) {
+              <div class="sectors">
+                <span>{{ text.sectors }}</span>
+                <ul>
+                  @for (s of sectors(); track s._id) { <li><a [routerLink]="[fitoutPath, s.slug]">{{ label(s.name) }}</a></li> }
+                </ul>
+              </div>
+            }
+          </div>
+        </div>
+
+        @if (hasDetails() || components().length) {
+          <div class="sections">
+            @if (hasDetails()) {
+              <section class="info-box">
+                <h2>{{ text.specs }}</h2>
+                <dl>
+                  @if (dimensions(); as dim) { <div><dt>{{ text.dimensions }}</dt><dd><span dir="ltr">{{ dim.values }}</span> {{ dim.unit }}</dd></div> }
+                  @if (materials().length) { <div><dt>{{ text.materials }}</dt><dd>{{ materials().join('، ') }}</dd></div> }
+                  @if (finishes().length) { <div><dt>{{ text.finishes }}</dt><dd>{{ finishes().join('، ') }}</dd></div> }
+                  @for (s of specs(); track $index) { <div><dt>{{ label(s.label) }}</dt><dd>{{ label(s.value) }}</dd></div> }
+                </dl>
+              </section>
+            }
+            @if (components().length) {
+              <section class="info-box">
+                <h2>{{ text.components }}</h2>
+                <ul class="components">
+                  @for (c of components(); track $index) { <li>{{ c }}</li> }
+                </ul>
+              </section>
+            }
+          </div>
+        }
+
+        @if (related().length) {
+          <section class="related" [attr.aria-label]="text.related">
+            <h2>{{ text.related }}</h2>
+            <ul class="grid">
+              @for (r of related(); track r._id) { <li><app-product-card [product]="r" /></li> }
+            </ul>
+          </section>
+        }
+      }
+    }
+  }
+</div>

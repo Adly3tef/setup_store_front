@@ -1,0 +1,27 @@
+@if (loading()) {
+  <section class="container" aria-busy="true" aria-label="جاري تحميل القطاعات">
+    <div class="grid">
+      @for (_ of placeholders; track $index) { <div class="tile skeleton"></div> }
+    </div>
+  </section>
+} @else if (sectors().length) {
+  <section class="container" [attr.aria-label]="cfg.title">
+   <div class="panel">
+    <app-section-head [title]="cfg.title" />
+    <ul class="grid">
+      @for (s of sectors(); track s._id) {
+        <li>
+          <a class="tile" [class.has-img]="!!s.image?.url" [routerLink]="[cfg.path, s.slug]">
+            @if (s.image?.url; as url) { <img [src]="url | img:600" alt="" loading="lazy" decoding="async" /> }
+            <span class="body">
+              <span class="name">{{ label(s.name) }}</span>
+              @if (countLabel(s.productsCount); as count) { <span class="count">{{ count }}</span> }
+              <span class="go">ابدأ التجهيز ←</span>
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+   </div>
+  </section>
+}

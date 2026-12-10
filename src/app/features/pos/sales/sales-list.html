@@ -1,0 +1,53 @@
+<adm-page-header title="مبيعاتي" subtitle="كل عمليات البيع اللي سجّلتها">
+  @if (ready()?.items?.length) {
+    <adm-purge mode="all" path="/employee/sales" noun="عملية البيع" plural="مبيعاتي" note="بيمسح مبيعاتك إنت بس، والمخزون مش هيرجع." (deleted)="list.reload()" />
+  }
+</adm-page-header>
+
+<div class="adm-filters">
+  <adm-search placeholder="رقم البيع أو اسم/موبايل العميل" [value]="filters()['q'] || ''" (searched)="list.setFilters({ q: $event })" />
+  <select class="adm-select" aria-label="الحالة" (change)="set('status', $event)">
+    <option value="" [selected]="!filters()['status']">كل الحالات</option>
+    @for (s of statuses; track s.value) { <option [value]="s.value" [selected]="filters()['status'] === s.value">{{ s.label }}</option> }
+  </select>
+  <label class="adm-field inline"><span>من</span><input type="date" [value]="filters()['from'] || ''" (change)="set('from', $event)" /></label>
+  <label class="adm-field inline"><span>إلى</span><input type="date" [value]="filters()['to'] || ''" (change)="set('to', $event)" /></label>
+</div>
+
+@if (summary(); as t) {
+  <div class="adm-grid kpis">
+    <div class="adm-kpi"><span>عدد العمليات</span><strong>{{ t.sales }}</strong></div>
+    <div class="adm-kpi"><span>القطع</span><strong>{{ t.pieces }}</strong></div>
+    <div class="adm-kpi"><span>الإجمالي (بعد المرتجع)</span><strong>{{ money(t.amount) }}</strong></div>
+  </div>
+}
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>الرقم</th><th>الوقت</th><th>المنتجات</th><th>العميل</th><th>الإجمالي</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+          @for (s of page.items; track s._id) {
+            <tr>
+              <td data-label="الرقم"><a class="adm-link" [routerLink]="paths.sale(s._id)" dir="ltr">{{ s.saleNumber }}</a></td>
+              <td data-label="الوقت">{{ when(s.soldAt) }}</td>
+              <td data-label="المنتجات">{{ items(s.items) }}</td>
+              <td data-label="العميل">{{ s.customer?.name || '—' }}</td>
+              <td data-label="الإجمالي" class="adm-num">{{ money(s.total) }}@if (s.returnedTotal) { <br /><small class="adm-muted">مرتجع {{ money(s.returnedTotal) }}</small> }</td>
+              <td data-label="الحالة"><span [class]="'adm-chip ' + status[s.status].tone">{{ status[s.status].label }}</span></td>
+              <td><adm-purge path="/employee/sales" [id]="s._id" noun="عملية البيع" note="المخزون مش هيرجع." (deleted)="list.reload()" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else {
+    <adm-state kind="empty" message="مفيش مبيعات بالفلاتر دي." />
+  }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else {
+  <adm-state kind="loading" />
+}

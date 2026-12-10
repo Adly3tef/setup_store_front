@@ -1,0 +1,52 @@
+@if (loading()) {
+  <section class="hero container" aria-busy="true" aria-label="جاري تحميل العروض">
+    <div class="card skeleton"></div>
+  </section>
+} @else if (slides().length) {
+  <section class="hero container" aria-roledescription="carousel" aria-label="العروض المميزة" [style.--hero-zoom]="(autoplayMs() + 1000) + 'ms'"
+           (pointerenter)="onPointerEnter($event)" (pointerleave)="onPointerLeave($event)"
+           (focusin)="onFocusIn($event)" (focusout)="onFocusOut()">
+    <div class="card" (pointerdown)="onPointerDown($event)" (pointerup)="onPointerUp($event)" (pointercancel)="onPointerCancel()">
+
+      <!-- النص (اليمين) -->
+      <div class="copy">
+        @for (s of slides(); track s.id; let i = $index) {
+          <article class="slide-copy" [class.active]="i === active()"
+                   role="group" aria-roledescription="slide" [attr.aria-label]="(i + 1) + ' من ' + slides().length"
+                   [attr.aria-hidden]="i === active() ? null : 'true'" [attr.inert]="i === active() ? null : ''">
+            <span class="badge">{{ badge }}</span>
+            <h2>{{ s.title }}</h2>
+            @if (s.subtitle) { <p>{{ s.subtitle }}</p> }
+            <div class="actions">
+              @if (s.cta; as cta) {
+                @if (cta.link.kind === 'internal') {
+                  <a class="btn primary" [routerLink]="cta.link.commands" [queryParams]="cta.link.queryParams">{{ cta.label }}</a>
+                } @else {
+                  <a class="btn primary" [href]="cta.link.href" rel="noopener">{{ cta.label }}</a>
+                }
+              }
+              <a class="btn secondary" [routerLink]="secondary.path">{{ secondary.label }}</a>
+            </div>
+          </article>
+        }
+      </div>
+
+      <!-- الصورة (الشمال) -->
+      <div class="media" aria-hidden="true">
+        @for (s of slides(); track s.id; let i = $index) {
+          <img [src]="s.imageUrl | img:1100" alt="" [class.active]="i === active()"
+               [attr.loading]="i === 0 ? 'eager' : 'lazy'" [attr.fetchpriority]="i === 0 ? 'high' : null" decoding="async" />
+        }
+      </div>
+    </div>
+
+    @if (slides().length > 1) {
+      <div class="dots">
+        @for (s of slides(); track s.id; let i = $index) {
+          <button type="button" class="dot" [class.active]="i === active()" (click)="go(i)"
+                  [attr.aria-label]="'العرض ' + (i + 1)" [attr.aria-current]="i === active() ? 'true' : null"></button>
+        }
+      </div>
+    }
+  </section>
+}

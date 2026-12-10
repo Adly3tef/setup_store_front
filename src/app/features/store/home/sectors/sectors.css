@@ -1,0 +1,36 @@
+:host { display: block; }
+
+.grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+
+.tile {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
+  height: 100%; min-height: 150px;
+  background: var(--sector-bg); color: var(--white); border-radius: 16px;
+  transition: transform 0.25s, background 0.25s, box-shadow 0.25s;
+}
+a.tile:hover { background: var(--sector-bg-hover); }
+a.tile:focus-visible { outline: 3px solid var(--hero-accent); outline-offset: 3px; }
+
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.55; transition: transform 0.6s ease, opacity 0.3s; }
+a.tile:hover img { transform: scale(1.07); opacity: 0.7; }
+.tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(15 35 29 / 0.85) 0%, rgb(15 35 29 / 0) 70%); pointer-events: none; }
+.body { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; padding: 18px 20px; }
+.go { margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--hero-accent); }
+.name { font-size: 16px; font-weight: 700; line-height: 1.5; text-wrap: balance; }
+.count { font-size: 12.5px; color: var(--sector-muted); }
+
+.skeleton { background: var(--tile-bg); opacity: 0; animation: in 0.3s ease 0.2s forwards; }
+@keyframes in { to { opacity: 0.6; } }
+
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  :host { padding-block-start: 28px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tile { min-height: 130px; } .body { padding: 12px 14px; }
+  .name { font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile { transition-duration: 0.01ms; }
+  a.tile:hover, a.tile:hover img { transform: none; }
+}

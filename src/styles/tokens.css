@@ -1,0 +1,52 @@
+/* متغيرات التصميم المشتركة (ألوان / خطوط / حركة). عدّل هنا والتغيير يوصل لكل الصفحات. */
+:root {
+  --gold: #8a7648;
+  --gold-dark: #6f5f3a;
+  --gold-soft: #d8c797;
+  --cream: #f1eee6;
+  --paper: #e8e5dc;
+  --ink: #2d2b26;
+  --muted: #5a574e;
+  --line: #d3cfc2;
+  --danger: #a4372d;
+  --success: #2f7d5b;
+  --warn: #8a5d0c;
+
+  --ease: cubic-bezier(0.77, 0, 0.18, 1);
+  --font-display: 'El Messiri', 'Cairo', serif;
+}
+
+/* ===== ألوان المتجر (الناف بار والـ Hero) ===== */
+:root {
+  --green: #1f5c47;
+  --green-dark: #17473a;
+  --green-soft: #e6f0ec;
+  --sand: #e3b27a;
+  --brown: #2b1d14;
+  --white: #ffffff;
+}
+
+/* ===== اللافتة الرئيسية (Hero): عدّل ألوانها من هنا ===== */
+:root {
+  --hero-bg: #3a2a1f;          /* أخضر هادي، قريب من لون الناف بار بس أغمق شوية */
+  --hero-bg-deep: #2b1d14;
+  --hero-media-bg: #4a3426;
+  --hero-text: #ffffff;        /* كريمي بدل الأبيض الصريح، أريح للعين */
+  --hero-muted: #d9cfc4;
+  --hero-accent: #e3b27a;      /* شارة العرض وزرار "تسوق الآن" */
+  --hero-on-accent: #2b2418;
+  --hero-dot: #cfc7b4;
+}
+
+/* ===== أقسام الصفحة الرئيسية (الأقسام / القطاعات / العروض / الفوتر) ===== */
+:root {
+  --section-gap: 36px;         /* المسافة الرأسية بين أقسام الرئيسية */
+  --tile-bg: #ddd0bd;          /* مكان الصورة لو القسم/المنتج مالوش صورة */
+  --sector-bg: #1f3d36;        /* كروت القطاعات */
+  --sector-bg-hover: #17473a;
+  --sector-muted: #a9c0b6;
+  --btn-dark: #1f1b17;         /* زرار "أضف للسلة" */
+  --footer-bg: #1f1b17;
+  --footer-text: #f1eee6;
+  --footer-muted: #b9b3a3;
+}

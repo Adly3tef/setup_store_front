@@ -1,0 +1,23 @@
+:host { display: block; }
+
+.add {
+  width: 100%; min-height: 42px;
+  padding: 0 16px; border: 0; border-radius: 8px;
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--white);
+  background: var(--btn-dark); cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+.add:hover:not(:disabled) { background: var(--green-dark); }
+.add:active:not(:disabled) { transform: scale(0.98); }
+.add:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+.add:disabled { cursor: not-allowed; background: #8d887b; }
+.add.done { background: var(--success); }
+
+.status { margin: 0; font-size: 12.5px; }
+.status:has(*) { margin-top: 6px; }
+.fail { color: var(--danger); }
+
+
+@media (prefers-reduced-motion: reduce) { .add { transition-duration: 0.01ms; } }
+
+.staff-note { margin: 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 12px; background: var(--gold-soft); color: var(--ink); font-size: 14px; line-height: 1.8; }

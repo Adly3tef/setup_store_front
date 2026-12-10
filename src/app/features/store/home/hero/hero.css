@@ -1,0 +1,114 @@
+:host { display: block; }
+
+.hero { position: relative; padding-block: 18px 0; }
+
+/* ===== الكارت ===== */
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); /* النص (يمين) أعرض شوية من الصورة (شمال) */
+  min-height: clamp(320px, 34vw, 420px);
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--hero-bg-deep); /* لون واحد ثابت عشان الدمج مع الصورة يبقى من غير خط فاصل */
+  box-shadow: 0 18px 40px -24px rgb(21 58 47 / 0.6);
+  touch-action: pan-y; /* السحب الأفقي بتاعنا والرأسي للسكرول */
+}
+
+/* ===== مكان اللافتة وهي بتتحمّل (بيظهر بعد لحظة عشان مايومضش لو الرد سريع) ===== */
+.skeleton { background: #e3dfd2; box-shadow: none; opacity: 0; animation: skeleton-in 0.3s ease 0.2s forwards; }
+@keyframes skeleton-in { to { opacity: 1; } }
+
+/* ===== النص ===== */
+.copy { display: grid; align-items: center; padding: clamp(28px, 4.5vw, 64px);  }
+
+.slide-copy {
+  grid-area: 1 / 1; /* كل النصوص فوق بعض، فالارتفاع ثابت ومفيش قفزة */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition: opacity 0.5s ease, transform 0.5s ease, visibility 0s linear 0.5s;
+}
+.slide-copy.active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 0.7s ease 0.2s, transform 0.7s ease 0.2s, visibility 0s;
+}
+
+.badge { display: inline-flex; align-items: center; margin-bottom: 14px; font-size: 15px; font-weight: 600; color: var(--hero-accent); }
+.badge::before { content: ''; width: 22px; height: 2px; margin-inline-end: 10px; background: currentColor; opacity: 0.8; }
+
+h2 {
+  max-width: 20em;
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 3.4vw, 3.2rem);
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--hero-text);
+  text-wrap: balance;
+}
+
+p { max-width: 34em; margin: 0 0 28px; font-size: clamp(0.95rem, 1.2vw, 1.05rem); line-height: 1.9; color: var(--hero-muted); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 14px; }
+
+.btn {
+  min-height: 48px;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding-inline: 30px;
+  border: 1px solid transparent; border-radius: 10px;
+  font-size: 15px; font-weight: 700;
+  transition: transform 0.2s, background 0.2s, border-color 0.2s, filter 0.2s;
+}
+.btn:focus-visible { outline: 3px solid rgb(224 176 119 / 0.7); outline-offset: 3px; }
+
+.primary { background: var(--hero-accent); color: var(--hero-on-accent); }
+.primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+.secondary { color: var(--hero-text); border-color: rgb(246 241 231 / 0.4); }
+.secondary:hover { background: rgb(246 241 231 / 0.1); border-color: rgb(246 241 231 / 0.7); }
+
+/* ===== الصورة ===== */
+.media { position: relative; min-height: 260px; overflow: hidden; background: var(--hero-media-bg); } /* overflow: عشان زوم الصورة مايطلعش برّه حدودها */
+.media img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.media img.active { opacity: 1; }
+
+/* ===== النقط ===== */
+.dots { position: absolute; inset-inline: 0; bottom: 14px; z-index: 1; display: flex; justify-content: center; gap: 2px; }
+.dot { width: 22px; height: 22px; padding: 0; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+.dot::before { content: ''; width: 8px; height: 8px; border-radius: 999px; background: rgb(255 255 255 / 0.55); transition: width 0.35s ease, background 0.35s ease; }
+.dot:hover::before { background: #fff; }
+.dot.active::before { width: 28px; background: var(--hero-accent); }
+.dot:focus-visible { outline: 2px solid var(--hero-accent); outline-offset: 1px; border-radius: 999px; }
+
+/* ===== تابلت: نفس التصميم بس أصغر ===== */
+@media (max-width: 960px) {
+  .card { min-height: 340px; }
+  .copy { padding: 28px 24px; }
+  .btn { min-height: 44px; padding-inline: 22px; }
+}
+
+/* ===== موبايل: الصورة فوق والنص تحتها ===== */
+@media (max-width: 720px) {
+  .skeleton { min-height: 420px; }
+  .hero { padding-block: 16px 8px; }
+  .card { grid-template-columns: 1fr; min-height: 0; border-radius: 16px; }
+  .media { order: -1; min-height: 0; aspect-ratio: 16 / 10; }
+  .copy { padding: 22px 20px 26px; }
+  .btn { flex: 1 1 140px; padding-inline: 18px; }
+}
+
+/* ===== المستخدم مفعّل "تقليل الحركة" ===== */
+@media (prefers-reduced-motion: reduce) {
+  .slide-copy, .slide-copy.active, .media img, .btn, .dot::before { transition-duration: 0.01ms; transition-delay: 0s; }
+  .media img { transform: none; }
+  .slide-copy { transform: none; }
+}

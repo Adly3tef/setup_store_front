@@ -1,0 +1,49 @@
+@if (state() === 'ready') {
+  <adm-page-header title="الإعدادات" subtitle="بيانات الشركة اللي بتظهر في المتجر" />
+  <form [formGroup]="form" (ngSubmit)="save()" class="adm-pform" novalidate>
+    <div class="adm-split">
+      <div class="adm-col">
+        <section class="adm-card"><h2>الشركة</h2>
+          <div class="adm-row"><label class="adm-field"><span>اسم الشركة (عربي)</span><input type="text" formControlName="companyAr" /></label><label class="adm-field"><span>اسم الشركة (English)</span><input type="text" formControlName="companyEn" dir="ltr" /></label></div>
+          <div class="adm-row"><label class="adm-field"><span>الشريط العلوي (عربي)</span><input type="text" formControlName="topBarAr" /></label><label class="adm-field"><span>الشريط العلوي (English)</span><input type="text" formControlName="topBarEn" dir="ltr" /></label></div>
+          <div class="adm-row"><label class="adm-field"><span>نبذة عنّا (عربي)</span><textarea rows="4" formControlName="aboutAr"></textarea></label><label class="adm-field"><span>نبذة عنّا (English)</span><textarea rows="4" formControlName="aboutEn" dir="ltr"></textarea></label></div>
+        </section>
+        <section class="adm-card"><h2>العنوان والمواعيد</h2>
+          <div class="adm-row"><label class="adm-field"><span>العنوان (عربي)</span><input type="text" formControlName="addressAr" /></label><label class="adm-field"><span>العنوان (English)</span><input type="text" formControlName="addressEn" dir="ltr" /></label></div>
+          <div class="adm-row"><label class="adm-field"><span>مواعيد العمل (عربي)</span><input type="text" formControlName="hoursAr" /></label><label class="adm-field"><span>مواعيد العمل (English)</span><input type="text" formControlName="hoursEn" dir="ltr" /></label></div>
+        </section>
+        <section class="adm-card"><h2>التواصل</h2>
+          <div class="adm-row">
+            <label class="adm-field"><span>الموبايل</span><input type="tel" dir="ltr" formControlName="phone" />@if (invalid('phone')) { <span class="adm-error">رقم غير صحيح</span> }</label>
+            <label class="adm-field"><span>واتساب</span><input type="tel" dir="ltr" formControlName="whatsapp" />@if (invalid('whatsapp')) { <span class="adm-error">رقم غير صحيح</span> }</label>
+            <label class="adm-field"><span>الإيميل</span><input type="email" dir="ltr" formControlName="email" />@if (invalid('email')) { <span class="adm-error">إيميل غير صحيح</span> }</label>
+          </div>
+        </section>
+        <section class="adm-card"><h2>السوشيال ميديا</h2>
+          <div class="adm-row"><label class="adm-field"><span>فيسبوك</span><input type="url" dir="ltr" placeholder="https://" formControlName="facebook" />@if (invalid('facebook')) { <span class="adm-error">لازم يبدأ بـ https://</span> }</label><label class="adm-field"><span>إنستجرام</span><input type="url" dir="ltr" placeholder="https://" formControlName="instagram" />@if (invalid('instagram')) { <span class="adm-error">لازم يبدأ بـ https://</span> }</label><label class="adm-field"><span>يوتيوب</span><input type="url" dir="ltr" placeholder="https://" formControlName="youtube" />@if (invalid('youtube')) { <span class="adm-error">لازم يبدأ بـ https://</span> }</label><label class="adm-field"><span>تيك توك</span><input type="url" dir="ltr" placeholder="https://" formControlName="tiktok" />@if (invalid('tiktok')) { <span class="adm-error">لازم يبدأ بـ https://</span> }</label></div>
+        </section>
+      </div>
+      <aside class="adm-col">
+        <section class="adm-card"><h2>الشحن</h2>
+          <label class="adm-field"><span>مصاريف الشحن (جنيه)</span><input type="number" min="0" step="any" inputmode="decimal" formControlName="shippingFee" />@if (invalid('shippingFee')) { <span class="adm-error">قيمة غير صحيحة</span> }</label>
+        </section>
+        <section class="adm-card"><h2>اللوجو</h2>
+          @if (settings()?.logo; as logo) { <img class="adm-thumb wide" [src]="logo.url" alt="اللوجو" /> }
+          <input type="file" class="adm-file" [accept]="accept" (change)="onLogo($event)" [disabled]="!!act.busy()" />
+          @if (imageError()) { <span class="adm-error">{{ imageError() }}</span> }
+          @if (settings()?.logo) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="removeLogo()">حذف اللوجو</button> }
+          <p class="adm-hint">JPG / PNG / WEBP حتى 5 ميجا. بيتحفظ فوراً.</p>
+        </section>
+      </aside>
+    </div>
+    <div class="adm-savebar">
+      @if (act.error()) { <span class="adm-error" role="alert">{{ act.error() }}</span> }
+      <button type="submit" class="adm-btn primary" [disabled]="act.busy() === 'save'">{{ act.busy() === 'save' ? 'جاري الحفظ...' : 'حفظ الإعدادات' }}</button>
+    </div>
+  </form>
+} @else if (state() === 'error') {
+  <adm-page-header title="الإعدادات" />
+  <adm-state kind="error" [message]="loadError()" (retry)="load()" />
+} @else {
+  <adm-state kind="loading" />
+}

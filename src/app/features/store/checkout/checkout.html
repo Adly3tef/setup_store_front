@@ -1,0 +1,156 @@
+<div class="container page">
+  <h1>{{ text.title }}</h1>
+
+  @if (loading()) {
+    <div class="layout" aria-busy="true" aria-label="جاري تحميل الطلب">
+      <div class="skeleton form-skel"></div>
+      <div class="skeleton side-skel"></div>
+    </div>
+  } @else if (loadFailed()) {
+    <div class="state" role="alert">
+      <p>{{ text.loadError }}</p>
+      <button type="button" class="btn" (click)="retry()">{{ text.retry }}</button>
+    </div>
+  } @else if (isEmpty()) {
+    <div class="state" role="status">
+      <p>{{ text.empty }}</p>
+      <a class="btn" [routerLink]="storePath">{{ text.browse }}</a>
+    </div>
+  } @else {
+    @if (blocked()) {
+      <p class="alert" role="alert">{{ text.blocked }} <a [routerLink]="cartPath">{{ text.reviewCart }}</a></p>
+    }
+
+    <div class="layout">
+      <form id="checkout-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <section class="card" aria-labelledby="ship-title">
+          <h2 id="ship-title">{{ text.shippingTitle }}</h2>
+          <p class="legend"><span class="star" aria-hidden="true">*</span> الحقول المطلوبة</p>
+
+          <div class="field">
+            <label for="c-name" class="req">{{ labels.fullName }}</label>
+            <div class="control" [class.has-error]="bad(form.controls.fullName)">
+              <input id="c-name" type="text" formControlName="fullName" autocomplete="name" [attr.aria-invalid]="bad(form.controls.fullName)" />
+            </div>
+            @if (bad(form.controls.fullName)) { <small class="error" role="alert">{{ msg('fullName', form.controls.fullName) }}</small> }
+          </div>
+
+          <div class="field">
+            <label for="c-phone" class="req">{{ labels.phone }}</label>
+            <div class="control" [class.has-error]="bad(form.controls.phone)">
+              <input id="c-phone" class="ltr" type="tel" inputmode="tel" formControlName="phone" placeholder="01XXXXXXXXX" autocomplete="tel" [attr.aria-invalid]="bad(form.controls.phone)" />
+            </div>
+            @if (bad(form.controls.phone)) { <small class="error" role="alert">{{ msg('phone', form.controls.phone) }}</small> } @else { <small class="hint">عشان المندوب يكلمك قبل التوصيل.</small> }
+          </div>
+
+          <div class="two">
+            <div class="field">
+              <label for="c-gov" class="req">{{ labels.governorate }}</label>
+              <div class="control" [class.has-error]="bad(form.controls.governorate)">
+                <select id="c-gov" formControlName="governorate" autocomplete="address-level1" [attr.aria-invalid]="bad(form.controls.governorate)">
+                  <option value="" disabled>اختار المحافظة</option>
+                  @for (g of governorates; track g) { <option [value]="g">{{ g }}</option> }
+                </select>
+              </div>
+              @if (bad(form.controls.governorate)) { <small class="error" role="alert">{{ msg('governorate', form.controls.governorate) }}</small> }
+            </div>
+
+            <div class="field">
+              <label for="c-city" class="req">{{ labels.city }}</label>
+              <div class="control" [class.has-error]="bad(form.controls.city)">
+                <input id="c-city" type="text" formControlName="city" autocomplete="address-level2" [attr.aria-invalid]="bad(form.controls.city)" />
+              </div>
+              @if (bad(form.controls.city)) { <small class="error" role="alert">{{ msg('city', form.controls.city) }}</small> }
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="c-street" class="req">{{ labels.street }}</label>
+            <div class="control" [class.has-error]="bad(form.controls.street)">
+              <input id="c-street" type="text" formControlName="street" autocomplete="street-address" [attr.aria-invalid]="bad(form.controls.street)" />
+            </div>
+            @if (bad(form.controls.street)) { <small class="error" role="alert">{{ msg('street', form.controls.street) }}</small> }
+          </div>
+
+          @if (!moreOpen()) {
+            <button type="button" class="more-btn" (click)="moreOpen.set(true)">+ إضافة تفاصيل إضافية (الدور، الشقة، علامة مميزة)</button>
+          } @else {
+          <div class="two">
+              <div class="field">
+                <label for="c-details">{{ labels.details }} <span class="optional">{{ text.optional }}</span></label>
+                <div class="control" [class.has-error]="bad(form.controls.details)">
+                  <input id="c-details" type="text" formControlName="details" [attr.aria-invalid]="bad(form.controls.details)" />
+                </div>
+                @if (bad(form.controls.details)) { <small class="error" role="alert">{{ msg('details', form.controls.details) }}</small> }
+              </div>
+  
+              <div class="field">
+                <label for="c-landmark">{{ labels.landmark }} <span class="optional">{{ text.optional }}</span></label>
+                <div class="control" [class.has-error]="bad(form.controls.landmark)">
+                  <input id="c-landmark" type="text" formControlName="landmark" [attr.aria-invalid]="bad(form.controls.landmark)" />
+                </div>
+                @if (bad(form.controls.landmark)) { <small class="error" role="alert">{{ msg('landmark', form.controls.landmark) }}</small> }
+              </div>
+            </div>
+          }
+        </section>
+
+        <section class="card" aria-labelledby="notes-title">
+          <h2 id="notes-title">{{ text.notesTitle }} <span class="optional">{{ text.notesHint }}</span></h2>
+          <div class="field">
+            <div class="control area" [class.has-error]="bad(form.controls.notes)">
+              <textarea id="c-notes" rows="3" formControlName="notes" [placeholder]="text.notesPlaceholder" aria-label="ملاحظات على الطلب"
+                        [attr.aria-invalid]="bad(form.controls.notes)"></textarea>
+            </div>
+            <small class="counter" [class.over]="notesLength() > notesMax">{{ notesLength() }} / {{ notesMax }}</small>
+            @if (bad(form.controls.notes)) { <small class="error" role="alert">{{ msg('notes', form.controls.notes) }}</small> }
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="pay-title">
+          <h2 id="pay-title">{{ text.paymentTitle }}</h2>
+          <div class="pay">
+            <svg class="ico" aria-hidden="true"><use href="#i-check" /></svg>
+            <div>
+              <strong>{{ text.payment }}</strong>
+              <p>{{ text.paymentHint }}</p>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <!-- مراجعة الطلب -->
+      <aside class="side">
+        <section class="card" aria-labelledby="items-title">
+          <h2 id="items-title">{{ text.itemsTitle }}</h2>
+
+          <ul class="items">
+            @for (item of items(); track item.productId) {
+              <li [class.bad-item]="item.issue">
+                <span class="thumb">
+                  @if (item.image; as url) { <img [src]="url | img:120" alt="" loading="lazy" decoding="async" /> }
+                </span>
+                <span class="name">{{ label(item.name) }} <small>× {{ item.quantity }}</small></span>
+                <span class="line">{{ item.available ? money(item.lineTotal) : '—' }}</span>
+              </li>
+            }
+          </ul>
+
+          @if (view(); as v) { <app-order-totals [subtotal]="v.subtotal" [discount]="v.discount" [automatic]="v.automaticDiscount ?? null" [shipping]="shippingFee()" /> }
+
+          @if (error(); as err) {
+            <p class="alert" role="alert">
+              {{ err.message }}
+              @if (err.cartChanged) { <a [routerLink]="cartPath">{{ text.reviewCart }}</a> }
+            </p>
+          }
+
+          <button type="submit" form="checkout-form" class="submit" [disabled]="submitting() || blocked()">
+            {{ submitting() ? text.submitting : text.submit }}
+          </button>
+          <a class="back" [routerLink]="cartPath">{{ text.backToCart }}</a>
+        </section>
+      </aside>
+    </div>
+  }
+</div>

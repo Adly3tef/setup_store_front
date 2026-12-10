@@ -1,0 +1,22 @@
+:host { display: block; }
+.page { padding-block: 28px 64px; }
+h1 { margin-bottom: 24px; font-family: var(--font-display); font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 700; line-height: 1.4; }
+
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+.content { min-width: 0; }
+
+.menu { position: sticky; top: 140px; display: grid; gap: 4px; padding: 10px; background: var(--white); border: 1px solid #e3e6e6; box-shadow: 0 1px 2px rgb(15 17 17 / 0.05); border-radius: 14px; }
+.menu a, .logout { display: block; padding: 10px 14px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 14.5px; font-weight: 600; text-align: start; color: var(--ink); cursor: pointer; transition: background 0.2s, color 0.2s; }
+.menu a:hover { background: var(--green-soft); }
+.menu a.active { background: var(--green-soft); color: var(--green); }
+.logout { margin-top: 6px; border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; color: var(--danger); }
+.logout:hover { background: #fbeceb; }
+.menu a:focus-visible, .logout:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .menu { position: static; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px; }
+  .menu a, .logout { padding: 10px 8px; text-align: center; font-size: 13.5px; }
+  .logout { margin-top: 0; border-top: 0; border-radius: 10px; }
+}
+@media (max-width: 560px) { .page { padding-block: 20px 48px; } }

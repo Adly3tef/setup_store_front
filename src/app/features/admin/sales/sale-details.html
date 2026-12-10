@@ -1,0 +1,95 @@
+@if (sale(); as s) {
+  <adm-page-header [title]="s.saleNumber" [subtitle]="when(s.soldAt)" [back]="paths.sales" backLabel="مبيعات الفرع">
+    <span [class]="'adm-chip ' + status[s.status].tone">{{ status[s.status].label }}</span>
+    <adm-purge path="/admin/sales" [id]="s._id" noun="عملية البيع" note="المخزون مش هيرجع." (deleted)="afterDelete()" />
+    @if (canReturn()) { <button type="button" class="adm-btn danger" (click)="open()">تسجيل مرتجع</button> }
+  </adm-page-header>
+
+  <div class="adm-split">
+    <div class="adm-grid" style="grid-template-columns: minmax(0, 1fr)">
+      <section class="adm-card">
+        <h2>المنتجات</h2>
+        <div class="adm-table-wrap" style="border: 0">
+          <table class="adm-table">
+            <thead><tr><th>المنتج</th><th>السعر</th><th>الكمية</th><th>المرتجع</th><th>الصافي</th></tr></thead>
+            <tbody>
+              @for (i of s.items; track i.product) {
+                <tr>
+                  <td data-label="المنتج">{{ label(i.name) }}<br /><small class="adm-muted" dir="ltr">{{ i.sku }}</small></td>
+                  <td data-label="السعر" class="adm-num">{{ money(i.unitPrice) }}</td>
+                  <td data-label="الكمية" class="adm-num">{{ i.quantity }}</td>
+                  <td data-label="المرتجع" class="adm-num">{{ i.returnedQty || '—' }}</td>
+                  <td data-label="الصافي" class="adm-num">{{ money(i.lineNet) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <dl class="adm-dl">
+          <div><dt>المجموع الفرعي</dt><dd class="adm-num">{{ money(s.subtotal) }}</dd></div>
+          @if (s.discount) { <div><dt>الخصم @if (s.coupon?.code) { ({{ s.coupon?.code }}) }</dt><dd class="adm-num">- {{ money(s.discount) }}</dd></div> }
+          <div class="adm-total"><dt>الإجمالي</dt><dd class="adm-num">{{ money(s.total) }}</dd></div>
+          @if (s.returnedTotal) { <div><dt>إجمالي المرتجع</dt><dd class="adm-num">- {{ money(s.returnedTotal) }}</dd></div> }
+        </dl>
+      </section>
+
+      @if (s.returns?.length) {
+        <section class="adm-card">
+          <h2>المرتجعات</h2>
+          <ol class="adm-timeline">
+            @for (r of s.returns; track $index) {
+              <li><strong>{{ money(r.amount) }}</strong><small>{{ when(r.at) }}@if (by(r)) { · {{ by(r) }} }</small><span>{{ r.reason }}</span></li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+
+    <div class="adm-grid" style="grid-template-columns: minmax(0, 1fr)">
+      <section class="adm-card">
+        <h2>الموظف</h2>
+        <dl class="adm-dl">
+          <div><dt>الاسم</dt><dd>@if (employee(); as e) { <a class="adm-link" [routerLink]="paths.employee(e._id)">{{ e.name }}</a> } @else { {{ s.employeeName || '—' }} }</dd></div>
+          @if (employee()?.email) { <div><dt>الإيميل</dt><dd dir="ltr">{{ employee()?.email }}</dd></div> }
+        </dl>
+      </section>
+
+      <section class="adm-card">
+        <h2>العميل</h2>
+        @if (s.customer?.name || s.customer?.phone || s.customer?.email) {
+          <dl class="adm-dl">
+            @if (s.customer?.name) { <div><dt>الاسم</dt><dd>{{ s.customer?.name }}</dd></div> }
+            @if (s.customer?.phone) { <div><dt>الموبايل</dt><dd dir="ltr">{{ s.customer?.phone }}</dd></div> }
+            @if (s.customer?.email) { <div><dt>الإيميل</dt><dd dir="ltr">{{ s.customer?.email }}</dd></div> }
+          </dl>
+        } @else { <p class="adm-muted">من غير بيانات عميل.</p> }
+        @if (s.notes) { <p class="adm-pre"><strong>ملاحظات:</strong> {{ s.notes }}</p> }
+        @if (s.invoiceEmailStatus) { <p class="adm-muted">فاتورة الإيميل: {{ invoiceLabels[s.invoiceEmailStatus] }}</p> }
+        @if (s.customer?.email) {
+          <button type="button" class="adm-btn" [disabled]="act.busy() === 'resend'" (click)="resend()">{{ s.invoiceEmailStatus === 'sent' ? 'إعادة إرسال الفاتورة' : 'إرسال الفاتورة' }}</button>
+        }
+      </section>
+    </div>
+  </div>
+
+  <adm-confirm [open]="returning()" title="تسجيل مرتجع" tone="danger" confirmLabel="تسجيل المرتجع" reasonLabel="سبب المرتجع" [reasonRequired]="true"
+    [busy]="act.busy() === 'return'" [error]="act.error()" (confirmed)="confirm($event)" (closed)="close()">
+    <p class="adm-hint">اختار الكمية المرتجعة من كل صنف. المخزون هيرجع تلقائي.</p>
+    <ul class="pos-lines" style="list-style: none; padding: 0; display: grid; gap: 8px">
+      @for (l of s.items; track l.product; let i = $index) {
+        @if (remaining(i) > 0) {
+          <li style="display: flex; align-items: center; justify-content: space-between; gap: 10px">
+            <span>{{ label(l.name) }} <small class="adm-muted">(المتاح للمرتجع {{ remaining(i) }})</small></span>
+            <input type="number" inputmode="numeric" min="0" [max]="remaining(i)" [value]="qtys()[i]" (change)="setQty(i, $event)" style="width: 70px; text-align: center" [attr.aria-label]="'كمية مرتجع ' + label(l.name)" />
+          </li>
+        }
+      }
+    </ul>
+    <button type="button" class="adm-btn" (click)="all()">مرتجع كامل</button>
+  </adm-confirm>
+} @else if (state() === 'error') {
+  <adm-page-header title="البيع" [back]="paths.sales" backLabel="مبيعات الفرع" />
+  <adm-state kind="error" [message]="loadError()" (retry)="load()" />
+} @else {
+  <adm-state kind="loading" />
+}

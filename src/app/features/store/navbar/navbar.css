@@ -1,0 +1,70 @@
+:host { display: block; position: sticky; top: 0; z-index: 50; }
+
+/* ===== الصف الأول ===== */
+.top { background: var(--white); border-bottom: 1px solid var(--line); }
+.top-row { display: flex; align-items: center; gap: 24px; height: 76px; }
+
+.logo { display: inline-flex; align-items: center; gap: 10px; flex: none; transition: opacity .2s, transform .2s; }
+.logo:hover { opacity: .88; } .logo:active { transform: scale(.98); } .logo:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; border-radius: 10px; }
+/* اللوجو من غير إطار/ظل (بيبان كأنه ملصق)، بحجم مريح ونسبته محفوظة */
+.logo img { display: block; height: 50px; width: auto; max-width: 190px; object-fit: contain; }
+.logo-name { font-family: var(--font-display); font-weight: 700; font-size: 24px; line-height: 1; color: var(--green); white-space: nowrap; }
+@media (max-width: 900px) { .logo img { height: 42px; max-width: 150px; } .logo-name { font-size: 20px; } }
+@media (max-width: 420px) { .logo-name { display: none; } }
+.logo-text { font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1; color: var(--green); white-space: nowrap; }
+
+.links { display: flex; align-items: center; gap: 24px; }
+.links a { padding: 6px 0; font-size: 15px; color: var(--ink); white-space: nowrap; border-bottom: 2px solid transparent; transition: color 0.2s, border-color 0.2s; }
+.links a:hover, .links a.active { color: var(--green); border-bottom-color: var(--green); }
+.mobile-cta { display: none; }
+
+.search { flex: 1; max-width: 460px; height: 44px; display: flex; align-items: center; gap: 8px; padding-inline: 18px 14px; background: var(--cream); border: 1px solid var(--line); border-radius: 999px; transition: border-color 0.2s, box-shadow 0.2s; }
+.search:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px var(--green-soft); }
+.search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: var(--ink); }
+.search input::placeholder { color: var(--muted); opacity: 0.8; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { display: grid; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.search .ico { stroke: var(--muted); }
+
+.actions { margin-inline-start: auto; display: flex; align-items: center; gap: 12px; }
+
+.icon-btn { position: relative; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--white); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+.icon-btn .ico { width: 18px; height: 18px; stroke: var(--ink); transition: stroke 0.2s; }
+.icon-btn:hover { border-color: var(--green); background: var(--green-soft); }
+.icon-btn:hover .ico { stroke: var(--green); }
+
+.badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 18px; height: 18px; padding-inline: 4px; display: grid; place-items: center; font-size: 11px; font-weight: 700; line-height: 1; color: var(--white); background: var(--green); border-radius: 999px; }
+
+.cta { height: 44px; display: inline-flex; align-items: center; padding-inline: 22px; font-size: 14px; font-weight: 700; color: var(--white); background: var(--green); border-radius: 8px; white-space: nowrap; transition: background 0.2s; }
+.cta:hover { background: var(--green-dark); }
+
+.menu-btn { display: none; }
+
+/* ===== الصف التاني ===== */
+.cats { background: var(--white); border-bottom: 1px solid var(--line); }
+.cats-row { display: flex; align-items: center; gap: 28px; height: 46px; overflow-x: auto; scrollbar-width: none; }
+.cats-row::-webkit-scrollbar { display: none; }
+.cats-row a { flex: none; font-size: 14px; color: var(--ink); white-space: nowrap; transition: color 0.2s; }
+.cats-row a:hover, .cats-row a.active { color: var(--green); }
+.cats-row a.active { font-weight: 600; }
+
+/* ===== تابلت وموبايل ===== */
+@media (max-width: 960px) {
+  /* على الموبايل الهيدر (168px) كان لازق وبياكل خُمس الشاشة، فبيمشي مع الصفحة */
+  :host { position: static; }
+  .top-row { flex-wrap: wrap; height: auto; padding-block: 12px; gap: 12px; }
+  .menu-btn { display: grid; }
+  .logo-text { font-size: 24px; }
+  .actions { gap: 8px; }
+  .cta { display: none; }
+
+  .search { order: 9; flex: 1 1 100%; max-width: none; }
+
+  .links { display: none; order: 10; flex: 1 1 100%; flex-direction: column; align-items: stretch; gap: 0; border-top: 1px solid var(--line); }
+  .links.open { display: flex; }
+  .links a { padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .links a.active { border-bottom-color: var(--line); }
+  .mobile-cta { display: block; margin-top: 12px; text-align: center; font-weight: 700; color: var(--white) !important; background: var(--green); border-radius: 8px; border-bottom: 0 !important; }
+
+  .cats-row { gap: 22px; }
+}

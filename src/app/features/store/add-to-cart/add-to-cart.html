@@ -1,0 +1,18 @@
+@if (!staff()) {
+<button type="button" class="add" [class.done]="state() === 'added'"
+        [disabled]="!inStock() || state() === 'adding'" (click)="add()">
+  @switch (true) {
+    @case (!inStock()) { غير متوفر }
+    @case (state() === 'adding') { جاري الإضافة... }
+    @case (state() === 'added') { تمت الإضافة }
+    @default { أضف للسلة }
+  }
+</button>
+
+<p class="status" role="status" aria-live="polite">
+  @if (state() === 'added') { <span class="sr-only">تمت إضافة {{ name() }} للسلة</span> }
+  @if (error(); as message) { <span class="fail">{{ message }}</span> }
+</p>
+} @else {
+<p class="staff-note" role="note">إنت داخل بحساب الإدارة، فالشراء متاح لحسابات العملاء بس. افتح الموقع في نافذة خاصة وسجّل بحساب عميل لتجربة الطلب.</p>
+}

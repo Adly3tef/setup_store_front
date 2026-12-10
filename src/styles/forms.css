@@ -1,0 +1,93 @@
+/* عناصر الفورمات المشتركة: الحقول، الأيقونات، الأزرار، الأخطاء. استخدمها في أي صفحة. */
+
+.ico { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: stroke 0.2s; }
+
+.field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.field > label { font-weight: 600; font-size: 0.92rem; }
+
+.control {
+  display: flex; align-items: center; gap: 10px;
+  height: 46px; padding-inline: 14px;
+  background: #f7f8f8; border: 1px solid #d9dddd; border-radius: 10px;
+  transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+}
+.control:hover { border-color: #bfb89f; }
+.control:focus-within {
+  background: #f6f4ee; border-color: var(--gold);
+  box-shadow: 0 0 0 4px rgba(138, 118, 72, 0.18);
+}
+.control:focus-within .ico:first-child { stroke: var(--gold); }
+.control.has-error { border-color: var(--danger); animation: shake 0.35s; }
+.control.has-error:focus-within { box-shadow: 0 0 0 4px rgba(180, 35, 24, 0.14); }
+@keyframes shake { 25% { transform: translateX(3px); } 75% { transform: translateX(-3px); } }
+
+input[type='text'], input[type='tel'], input[type='email'], input[type='password'], input[type='number'], input[type='date'] {
+  flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent;
+  font: inherit; font-size: 1rem; color: var(--ink);
+}
+input::placeholder { color: #7a766a; opacity: 1; }
+input.ltr { direction: ltr; text-align: right; }
+
+/* الملء التلقائي: نلغي الأزرق/الأبيض بتاع المتصفح ونثبّت لون الحقل */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px #f7f8f8 inset;
+  box-shadow: 0 0 0 1000px #f7f8f8 inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+.control:focus-within input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 1000px #f6f4ee inset;
+  box-shadow: 0 0 0 1000px #f6f4ee inset;
+}
+input:autofill { box-shadow: 0 0 0 1000px #f7f8f8 inset; -webkit-text-fill-color: var(--ink); }
+
+.eye { all: unset; display: grid; place-items: center; cursor: pointer; padding: 4px; border-radius: 6px; }
+.eye:hover .ico { stroke: var(--ink); }
+.eye:focus-visible { outline: 2px solid var(--gold); }
+
+/* رسائل */
+.error { color: var(--danger); font-size: 0.88rem; animation: fade 0.25s both; }
+.hint.warn { color: var(--warn); font-size: 0.86rem; }
+.alert {
+  padding: 10px 14px; border-radius: 12px; font-size: 0.9rem; line-height: 1.6;
+  color: var(--danger); background: rgba(164, 55, 45, 0.08); border: 1px solid rgba(164, 55, 45, 0.3);
+  animation: fade 0.25s both;
+}
+@keyframes fade { from { opacity: 0; transform: translateY(8px); } }
+
+/* Checkbox */
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; }
+.check input { position: absolute; opacity: 0; }
+.box {
+  width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid #bdb59b; background: var(--cream);
+  display: grid; place-items: center; transition: background-color 0.2s, border-color 0.2s;
+}
+.box::after { content: ''; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-inline-end: 0; transform: rotate(-45deg) scale(0); margin-top: -2px; transition: transform 0.2s; }
+.check input:checked + .box { background: var(--gold); border-color: var(--gold); }
+.check input:checked + .box::after { transform: rotate(-45deg) scale(1); }
+.check input:focus-visible + .box { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* روابط وأزرار */
+.link { all: unset; cursor: pointer; color: var(--gold-dark); font-weight: 600; }
+.link:hover { text-decoration: underline; }
+.link:focus-visible { outline: 2px solid var(--gold); border-radius: 4px; }
+
+.submit {
+  position: relative; overflow: hidden; margin-top: 4px; height: 50px;
+  border: 0; border-radius: 12px; font: inherit; font-size: 1.05rem; font-weight: 700; color: #fff; cursor: pointer;
+  background: var(--gold-dark);
+  box-shadow: 0 6px 14px rgba(111, 95, 58, 0.2);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.submit:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(111, 95, 58, 0.26); background: #62542f; }
+.submit:active:not(:disabled) { transform: translateY(0); }
+.submit:disabled { opacity: 0.65; cursor: not-allowed; }
+.submit:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .error, .alert, .control.has-error { animation: none !important; }
+}

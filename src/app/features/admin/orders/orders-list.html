@@ -1,0 +1,48 @@
+<adm-page-header title="الطلبات" subtitle="كل طلبات المتجر، الأحدث أولاً">
+  @if (ready()?.items?.length) {
+    <adm-purge mode="all" path="/admin/orders" noun="الطلب" plural="الطلبات" note="بيمسح كل الطلبات (مش بس اللي ظاهرة بالفلتر) مع عروض الإحالة والعودة المرتبطة بيها، ومش بيرجّع المخزون." (deleted)="list.reload()" />
+  }
+</adm-page-header>
+
+<div class="adm-filters">
+  <adm-search placeholder="رقم الطلب أو اسم العميل أو التليفون" [value]="filters()['q'] || ''" (searched)="list.setFilters({ q: $event })" />
+  <select class="adm-select" aria-label="حالة الطلب" (change)="onSelect('status', $event)">
+    <option value="" [selected]="!filters()['status']">كل الحالات</option>
+    @for (s of statuses; track s.value) { <option [value]="s.value" [selected]="filters()['status'] === s.value">{{ s.label }}</option> }
+  </select>
+  <select class="adm-select" aria-label="حالة الدفع" (change)="onSelect('paymentStatus', $event)">
+    <option value="" [selected]="!filters()['paymentStatus']">كل حالات الدفع</option>
+    <option value="unpaid" [selected]="filters()['paymentStatus'] === 'unpaid'">{{ paymentLabels.unpaid }}</option>
+    <option value="paid" [selected]="filters()['paymentStatus'] === 'paid'">{{ paymentLabels.paid }}</option>
+  </select>
+</div>
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>رقم الطلب</th><th>العميل</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th>الدفع</th><th></th></tr></thead>
+        <tbody>
+          @for (o of page.items; track o._id) {
+            <tr>
+              <td data-label="رقم الطلب"><a class="adm-link" [routerLink]="path(o._id)">{{ o.orderNumber }}</a></td>
+              <td data-label="العميل">{{ o.shippingAddress.fullName }}<br /><small class="adm-muted" dir="ltr">{{ o.shippingAddress.phone }}</small></td>
+              <td data-label="التاريخ">{{ date(o.createdAt) }}</td>
+              <td data-label="الإجمالي" class="adm-num">{{ money(o.total) }}</td>
+              <td data-label="الحالة"><app-order-status-badge [status]="o.status" /></td>
+              <td data-label="الدفع"><span class="adm-chip" [class.good]="o.paymentStatus === 'paid'">{{ paymentLabels[o.paymentStatus] }}</span></td>
+              <td data-label=""><adm-purge path="/admin/orders" [id]="o._id" noun="الطلب" note="هيتمسح معاه عروض الإحالة والعودة المرتبطة بيه، والمخزون مش هيرجع." (deleted)="list.reload()" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else {
+    <adm-state kind="empty" message="مفيش طلبات بالفلاتر دي." />
+  }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else {
+  <adm-state kind="loading" />
+}

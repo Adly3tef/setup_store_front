@@ -1,0 +1,79 @@
+<adm-page-header title="الإحالات" subtitle="دعوات الأصدقاء ومكافآت العملاء">
+  <a class="adm-btn" [routerLink]="paths.growthSettings">الإعدادات</a>
+  @if (ready()?.items?.length) {
+    <adm-purge mode="all" path="/admin/referrals" noun="سجل الإحالة" plural="سجلات الإحالة" buttonText="حذف كل الإحالات" note="بيمسح كل دعوات الإحالة (الطلبات نفسها مش هتتمسح)." (deleted)="refresh()" />
+  }
+</adm-page-header>
+
+@if (summary(); as s) {
+  <div class="adm-grid kpis">
+    <div class="adm-kpi"><span>البرنامج</span><strong>{{ s.referral.enabled ? 'مفعّل' : 'متوقف' }}</strong><small>العودة: {{ s.comeback.enabled ? 'مفعّل' : 'متوقف' }}</small></div>
+    <div class="adm-kpi"><span>الدعوات</span><strong>{{ s.referral.invitations.total }}</strong><small>{{ s.referral.invitations.qualified }} مكتملة · {{ s.referral.invitations.pending }} منتظرة</small></div>
+    <div class="adm-kpi"><span>خصم الأصدقاء</span><strong>{{ money(s.referral.discountGiven.amount) }}</strong><small>{{ s.referral.discountGiven.orders }} طلب</small></div>
+    <div class="adm-kpi"><span>المكافآت</span><strong>{{ s.referral.rewards.granted }}</strong><small>{{ s.referral.rewards.active }} سارية · {{ s.referral.rewards.used }} مستخدمة</small></div>
+    <div class="adm-kpi"><span>خصم العودة</span><strong>{{ money(s.comeback.discountGiven) }}</strong><small>{{ s.comeback.uses }} استخدام</small></div>
+  </div>
+
+  @if (s.referral.topReferrers.length) {
+    <section class="adm-card">
+      <div class="adm-card-head"><h2>أكتر المُحيلين</h2><adm-purge mode="all" path="/admin/referral-profiles" noun="سجل المُحيل" plural="سجلات المُحيلين" buttonText="مسح الكل" note="بيمسح كل الدعوات ويصفّر عدّادات كل المُحيلين." (deleted)="refresh()" /></div>
+      <div class="adm-table-wrap" style="border: 0">
+        <table class="adm-table">
+          <thead><tr><th>العميل</th><th>كوده</th><th>دعوات مكتملة</th><th>مكافآت</th><th></th></tr></thead>
+          <tbody>
+            @for (t of s.referral.topReferrers; track t.code) {
+              <tr>
+                <td data-label="العميل">@if (t.userId) { <a class="adm-link" [routerLink]="paths.user(t.userId)">{{ t.name }}</a> } @else { — }</td>
+                <td data-label="كوده" dir="ltr">{{ t.code }}</td>
+                <td data-label="مكتملة" class="adm-num">{{ t.qualifiedCount }}</td>
+                <td data-label="مكافآت" class="adm-num">{{ t.rewardsGranted }}</td>
+                <td>@if (t.userId) { <adm-purge path="/admin/referral-profiles" [id]="t.userId" noun="سجل المُحيل" note="بيمسح دعواته ويصفّر عدّاداته، وكوده بيفضل شغّال." (deleted)="refresh()" /> }</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+} @else if (summaryError()) { <p class="adm-error" role="alert">{{ summaryError() }}</p> }
+
+<div class="adm-filters">
+  <adm-search placeholder="اسم الصديق أو الكود أو موبايل التوصيل" [value]="filters()['q'] || ''" (searched)="list.setFilters({ q: $event })" />
+  <select class="adm-select" aria-label="الحالة" (change)="set('status', $event)">
+    <option value="" [selected]="!filters()['status']">كل الحالات</option>
+    @for (st of statuses; track st) { <option [value]="st" [selected]="filters()['status'] === st">{{ status[st].label }}@if (counts(); as c) { ({{ c[st].count }}) }</option> }
+  </select>
+  <label class="adm-field inline"><span>من</span><input type="date" [value]="filters()['from'] || ''" (change)="set('from', $event)" /></label>
+  <label class="adm-field inline"><span>إلى</span><input type="date" [value]="filters()['to'] || ''" (change)="set('to', $event)" /></label>
+</div>
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>المُحيل</th><th>الصديق</th><th>الكود</th><th>الطلب</th><th>الخصم</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+          @for (r of page.items; track r._id) {
+            <tr>
+              <td data-label="المُحيل">@if (r.referrer) { <a class="adm-link" [routerLink]="paths.user(r.referrer._id)">{{ r.referrer.name }}</a> } @else { — }</td>
+              <td data-label="الصديق">{{ r.invitee?.name || r.inviteeName }}<br /><small class="adm-muted" dir="ltr">{{ r.deliveryPhone }}</small></td>
+              <td data-label="الكود" dir="ltr">{{ r.codeUsed }}</td>
+              <td data-label="الطلب">@if (r.order) { <a class="adm-link" [routerLink]="paths.order(r.order._id)" dir="ltr">{{ r.order.orderNumber }}</a><br /><small class="adm-muted">{{ r.order.paymentStatus === 'paid' ? 'مدفوع' : 'غير مدفوع' }}</small> } @else { — }</td>
+              <td data-label="الخصم" class="adm-num">{{ money(r.discountAmount) }}</td>
+              <td data-label="التاريخ">{{ when(r.createdAt) }}</td>
+              <td data-label="الحالة"><span [class]="'adm-chip ' + status[r.status].tone">{{ status[r.status].label }}</span>@if (r.rejectReason) { <br /><small class="adm-muted">{{ r.rejectReason }}</small> }</td>
+              <td class="adm-row-actions">@if (canReject(r)) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="askReject(r)">رفض</button> }<adm-purge path="/admin/referrals" [id]="r._id" noun="سجل الإحالة" (deleted)="refresh()" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else { <adm-state kind="empty" message="مفيش دعوات بالفلاتر دي." /> }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else { <adm-state kind="loading" /> }
+
+<adm-confirm [open]="!!target()" title="رفض الدعوة" tone="danger" confirmLabel="رفض الدعوة"
+  message="لو الدعوة كانت مكتملة وفاتت مكافأة للمُحيل، المكافأة اللي اتولّدت بسببها هتتلغي. الصديق والموبايل بيفضلوا ممنوعين من الخصم تاني."
+  reasonLabel="سبب الرفض" [reasonRequired]="true" [busy]="act.busy() === 'reject'" [error]="act.error()" (confirmed)="reject($event)" (closed)="target.set(null)" />

@@ -1,0 +1,63 @@
+<section class="summary" [attr.aria-label]="text.title">
+  <h2>{{ text.title }}</h2>
+
+  <app-order-totals [subtotal]="view().subtotal" [discount]="view().discount" [automatic]="view().automaticDiscount ?? null" [shipping]="shippingFee()" />
+
+  <!-- الكوبون -->
+  <div class="coupon">
+    <h3>{{ text.coupon }}</h3>
+
+    @if (!loggedIn()) {
+      <p class="muted">{{ text.couponGuest }} <a [routerLink]="loginPath" [queryParams]="{ returnUrl: '/cart' }">{{ text.couponGuestLink }}</a></p>
+    } @else {
+      @if (coupon(); as c) {
+        <div class="applied" [class.bad]="!c.valid">
+          <span class="code" dir="ltr">{{ c.code }}</span>
+          <button type="button" class="link-btn" [disabled]="couponBusy()" (click)="removeCoupon()">{{ text.couponRemove }}</button>
+        </div>
+        @if (couponProblem(); as problem) { <p class="note bad" role="alert">{{ problem }}</p> }
+      } @else {
+        <form class="coupon-form" (submit)="applyCoupon($event, code.value, code)">
+          <input #code type="text" name="coupon" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr"
+                 [placeholder]="text.couponPlaceholder" [attr.aria-label]="text.coupon" maxlength="30"
+                 [attr.aria-invalid]="couponError() ? 'true' : null" />
+          <button type="submit" [disabled]="couponBusy()">{{ text.couponApply }}</button>
+        </form>
+      }
+      @if (couponError(); as err) { <p class="note bad" role="alert">{{ err }}</p> }
+    }
+  </div>
+
+  <!-- كود الدعوة (للمسجّلين بس) -->
+  @if (loggedIn()) {
+    <div class="coupon">
+      <h3>{{ text.referral }}</h3>
+      @if (referral(); as r) {
+        <div class="applied" [class.bad]="!r.valid">
+          <span class="code" dir="ltr">{{ r.code }}</span>
+          <button type="button" class="link-btn" [disabled]="referralBusy()" (click)="removeReferral()">{{ text.referralRemove }}</button>
+        </div>
+        @if (referralProblem(); as problem) { <p class="note bad" role="alert">{{ problem }}</p> }
+        @else if (r.applied) { <p class="note ok">{{ text.referralApplied }}</p> }
+        @else { <p class="note">{{ text.referralNotUsed }}</p> }
+      } @else {
+        <form class="coupon-form" (submit)="applyReferral($event, ref.value, ref)">
+          <input #ref type="text" name="referral" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr"
+                 [placeholder]="text.referralPlaceholder" [attr.aria-label]="text.referral" maxlength="20" />
+          <button type="submit" [disabled]="referralBusy()">{{ text.couponApply }}</button>
+        </form>
+      }
+      @if (referralError(); as err) { <p class="note bad" role="alert">{{ err }}</p> }
+    </div>
+    @if (comebackNote(); as note) { <p class="note ok comeback">{{ note }}</p> }
+  }
+
+  <!-- إتمام الطلب -->
+  @if (view().canCheckout) {
+    <a class="checkout" [routerLink]="checkoutPath">{{ text.checkout }}</a>
+    <p class="pay-note">الدفع كاش عند الاستلام</p>
+  } @else {
+    <span class="checkout off" aria-disabled="true">{{ text.checkout }}</span>
+    @if (blockedReason(); as why) { <p class="note bad" role="status">{{ why }}</p> }
+  }
+</section>

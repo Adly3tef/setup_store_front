@@ -1,0 +1,38 @@
+<article class="card">
+  <a class="media" [routerLink]="link()" tabindex="-1" aria-hidden="true" (mouseenter)="start()" (mouseleave)="leave()">
+    @if (images().length) {
+      <div class="track" #track (scroll)="onScroll()">
+        @for (url of images(); track url; let i = $index) {
+          <div class="slide"><img [src]="url | img:560" alt="" loading="lazy" decoding="async" draggable="false" /></div>
+        }
+      </div>
+      @if (images().length > 1) {
+        <button type="button" class="nav prev" tabindex="-1" (click)="step(-1, $event)" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" class="nav next" tabindex="-1" (click)="step(1, $event)" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <span class="dots" aria-hidden="true">@for (url of images(); track url; let i = $index) { <i [class.on]="i === index()"></i> }</span>
+      }
+    } @else {
+      <svg class="ico placeholder"><use href="#i-bag" /></svg>
+    }
+  </a>
+
+  @if (percent() > 0) {
+    <span class="discount">خصم <span dir="ltr">{{ percent() }}%</span></span>
+  }
+
+  <div class="body">
+    @if (showCategory() && product().category; as cat) {
+      <a class="cat" [routerLink]="[categoryPath, cat.slug]">{{ categoryName() }}</a>
+    }
+    <h3 class="name"><a [routerLink]="link()">{{ name() }}</a></h3>
+
+    <p class="prices">
+      <strong class="price">{{ price() }}</strong>
+      @if (oldPrice(); as old) {
+        <s class="old"><span class="sr-only">السعر قبل الخصم </span>{{ old }}</s>
+      }
+    </p>
+
+    <app-add-to-cart class="add" [productId]="product()._id" [name]="name()" [inStock]="inStock()" />
+  </div>
+</article>

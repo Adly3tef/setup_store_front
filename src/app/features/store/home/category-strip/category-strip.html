@@ -1,0 +1,27 @@
+@if (tiles().length) {
+  <section aria-label="تسوّق حسب القسم" (mouseenter)="pause(true)" (mouseleave)="pause(false)" (focusin)="pause(true)" (focusout)="pause(false)">
+    <header>
+      <h2>تسوّق حسب القسم</h2>
+      <a class="all" [routerLink]="storePath">عرض الكل <span aria-hidden="true">‹</span></a>
+    </header>
+    <ul>
+      @for (t of tiles(); track t.key) {
+        <li>
+          <a class="tile" [routerLink]="[categoryPath, t.slug]">
+            <span class="pic">
+              @for (url of t.imgs; track url; let n = $index) {
+                <span class="ph" [class.on]="n === at(t.key)"><img [src]="url | img:420" alt="" loading="lazy" decoding="async" draggable="false" /></span>
+              } @empty {
+                <span class="init" aria-hidden="true">{{ initial(t) }}</span>
+              }
+              @if (t.imgs.length > 1) {
+                <span class="bars" aria-hidden="true">@for (url of t.imgs; track url; let n = $index) { <i [class.on]="n === at(t.key)"></i> }</span>
+              }
+            </span>
+            <span class="nm">{{ t.name }}<span class="arr" aria-hidden="true">‹</span></span>
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}

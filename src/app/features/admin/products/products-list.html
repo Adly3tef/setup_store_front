@@ -1,0 +1,71 @@
+<adm-page-header title="المنتجات" subtitle="كل منتجات المتجر">
+  <a class="adm-btn primary" [routerLink]="paths.newProduct">+ منتج جديد</a>
+</adm-page-header>
+
+<div class="adm-filters">
+  <adm-search placeholder="اسم المنتج أو كود SKU" [value]="filters()['q'] || ''" (searched)="list.setFilters({ q: $event })" />
+  <select class="adm-select" aria-label="القسم" (change)="onSelect('category', $event)">
+    <option value="" [selected]="!filters()['category']">كل الأقسام</option>
+    @for (c of categories(); track c._id) { <option [value]="c._id" [selected]="filters()['category'] === c._id">{{ label(c.name) }}</option> }
+  </select>
+  <select class="adm-select" aria-label="الحالة" (change)="onSelect('status', $event)">
+    <option value="" [selected]="!filters()['status']">كل الحالات</option>
+    <option value="active" [selected]="filters()['status'] === 'active'">ظاهر في المتجر</option>
+    <option value="inactive" [selected]="filters()['status'] === 'inactive'">مخفي</option>
+  </select>
+  <label class="adm-check"><input type="checkbox" [checked]="!!filters()['lowStock']" (change)="toggleLow($event)" /> مخزون منخفض فقط</label>
+</div>
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>المخزون</th><th>الحالة</th></tr></thead>
+        <tbody>
+          @for (p of page.items; track p._id) {
+            <tr>
+              <td data-label="المنتج">
+                <span class="adm-cell">
+                  <span class="adm-thumb">@if (p.images[0]; as img) { <img [src]="img.url" alt="" loading="lazy" /> } @else { <svg class="ico" aria-hidden="true"><use href="#i-box" /></svg> }</span>
+                  <span>
+                    <a class="adm-link" [routerLink]="paths.product(p._id)">{{ label(p.name) }}</a>
+                    <br /><small class="adm-muted" dir="ltr">{{ p.sku }}</small>
+                    @if (p.isFeatured) { <span class="adm-chip warn">مميز</span> }
+                  </span>
+                </span>
+              </td>
+              <td data-label="القسم">{{ categoryName(p) }}</td>
+              <td data-label="السعر" class="adm-num">
+                @if (p.hasActiveDiscount && p.discountPrice) { <strong>{{ money(p.discountPrice) }}</strong> <small class="adm-muted"><s>{{ money(p.price) }}</s></small> }
+                @else { {{ money(p.price) }} }
+              </td>
+              <td data-label="المخزون">
+                <button type="button" class="adm-chip adm-chip-btn" [class.bad]="p.stock === 0" [class.warn]="p.stock > 0 && p.stock <= low" (click)="openStock(p)" [attr.aria-label]="'تعديل مخزون ' + label(p.name)">
+                  {{ p.stock === 0 ? 'نفد' : p.stock }} ✎
+                </button>
+              </td>
+              <td data-label="الحالة"><span class="adm-chip" [class.good]="p.status === 'active'">{{ p.status === 'active' ? 'ظاهر' : 'مخفي' }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else {
+    <adm-state kind="empty" message="مفيش منتجات بالفلاتر دي." />
+  }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else {
+  <adm-state kind="loading" />
+}
+
+@if (stockFor(); as p) {
+  <adm-confirm [open]="true" [title]="'مخزون ' + label(p.name)" confirmLabel="حفظ" [busy]="act.busy() === 'stock'" [error]="act.error()"
+    (confirmed)="saveStock()" (closed)="closeStock()">
+    <label class="adm-field">
+      <span>الكمية المتاحة</span>
+      <input type="number" min="0" step="1" inputmode="numeric" [value]="stockValue()" (input)="stockValue.set($any($event.target).value)" />
+    </label>
+  </adm-confirm>
+}

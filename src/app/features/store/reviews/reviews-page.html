@@ -1,0 +1,100 @@
+<div class="container page">
+  <header class="head">
+    <h1>{{ text.title }}</h1>
+    <p>{{ text.subtitle }}</p>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      @if (summary(); as s) {
+        <section class="panel summary" aria-label="ملخص التقييمات">
+          <div class="avg">
+            <strong>{{ s.count ? s.average : '—' }}</strong>
+            <app-star-rating [value]="s.average" style="--star-size: 22px" />
+            <small>{{ text.basedOn(s.count) }}</small>
+          </div>
+          <ul class="dist">
+            @for (n of bars; track n) {
+              <li>
+                <button type="button" [class.on]="rating() === n" [attr.aria-pressed]="rating() === n" (click)="filter(n)" [attr.aria-label]="text.stars(n) + ': ' + num(n) + ' تقييم'">
+                  <span class="n">{{ n }}★</span>
+                  <span class="bar"><i [style.width.%]="pct(n)"></i></span>
+                  <span class="c">{{ num(n) }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+          @if (rating()) { <button type="button" class="link" (click)="filter(undefined)">{{ text.allStars }}</button> }
+        </section>
+      }
+
+      <section class="panel write" aria-labelledby="w-title">
+        <h2 id="w-title">{{ mine() && !editing() ? text.yourReview : text.write }}</h2>
+
+        @if (!loggedIn()) {
+          <p class="muted">{{ text.loginHint }}</p>
+          <a class="btn" [routerLink]="paths.login" [queryParams]="{ returnUrl: paths.reviews }">{{ text.login }}</a>
+        } @else if (!isCustomer()) {
+          <p class="muted">{{ text.customersOnly }}</p>
+        } @else if (showForm()) {
+          <form (submit)="$event.preventDefault(); submit()" novalidate>
+            <div class="field">
+              <span class="lbl">{{ text.rating }}</span>
+              <app-star-rating [readonly]="false" [value]="stars()" (changed)="stars.set($event)" />
+            </div>
+            <div class="field">
+              <label for="r-comment">{{ text.comment }}</label>
+              <textarea id="r-comment" rows="4" maxlength="1000" [formControl]="comment"></textarea>
+              <small class="muted">{{ text.commentHint }} ({{ comment.value.length }}/1000)</small>
+            </div>
+            <div class="row">
+              <button type="submit" class="btn" [disabled]="saving()">{{ saving() ? text.saving : (mine() ? text.save : text.submit) }}</button>
+              @if (editing()) { <button type="button" class="btn ghost" (click)="cancel()">{{ text.cancel }}</button> }
+            </div>
+          </form>
+        } @else if (mine(); as m) {
+          <div class="mine">
+            <app-star-rating [value]="m.rating" />
+            <p>{{ m.comment }}</p>
+            <small class="muted">{{ day(m.createdAt) }}@if (m.editedAt) { · {{ text.edited }} }</small>
+            <div class="row">
+              <button type="button" class="btn ghost" (click)="startEdit()">{{ text.edit }}</button>
+              <button type="button" class="btn danger" [disabled]="saving()" (click)="remove()">{{ text.delete }}</button>
+            </div>
+          </div>
+        }
+        @if (message(); as m) { <p class="msg" [class.err]="m.kind === 'error'" [attr.role]="m.kind === 'error' ? 'alert' : 'status'">{{ m.text }}</p> }
+      </section>
+    </aside>
+
+    <section class="list" aria-label="التقييمات">
+      <div class="toolbar">
+        <label for="r-sort">{{ text.sortLabel }}</label>
+        <select id="r-sort" (change)="setSort($event)">
+          @for (o of text.sorts; track o.value) { <option [value]="o.value" [selected]="sort() === o.value">{{ o.label }}</option> }
+        </select>
+      </div>
+
+      @if (state() === 'loading') {
+        <p class="muted">...</p>
+      } @else if (state() === 'error') {
+        <p class="msg err" role="alert">{{ text.error }} <button type="button" class="link" (click)="loadList(1)">{{ text.retry }}</button></p>
+      } @else if (!items().length) {
+        <p class="panel muted">{{ text.noReviews }}</p>
+      } @else {
+        <ul class="cards">
+          @for (r of items(); track r._id) {
+            <li class="panel card">
+              <div class="top"><strong>{{ r.displayName }}</strong><app-star-rating [value]="r.rating" /></div>
+              <p>{{ r.comment }}</p>
+              <small class="muted">{{ day(r.createdAt) }}@if (r.editedAt) { · {{ text.edited }} }</small>
+            </li>
+          }
+        </ul>
+        @if (page() < pages()) {
+          <button type="button" class="btn ghost more" [disabled]="more()" (click)="loadList(page() + 1)">{{ more() ? text.loadingMore : text.loadMore }}</button>
+        }
+      }
+    </section>
+  </div>
+</div>

@@ -1,0 +1,56 @@
+<div class="container page">
+  <h1>{{ text.title }}</h1>
+  <app-comeback-banner [spaced]="true" />
+
+  @if (!ready() && status() !== 'error') {
+    <div class="layout" aria-busy="true" aria-label="جاري تحميل السلة">
+      <div class="skeleton-list">
+        <div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+      <div class="skeleton side-skel"></div>
+    </div>
+  } @else if (status() === 'error' && !view()) {
+    <div class="state" role="alert">
+      <p>{{ text.error }}</p>
+      <button type="button" class="btn" (click)="retry()">{{ text.retry }}</button>
+    </div>
+  } @else if (isEmpty()) {
+    <div class="state" role="status">
+      <svg class="ico big" aria-hidden="true"><use href="#i-cart" /></svg>
+      <p class="title">{{ text.empty }}</p>
+      <p>{{ text.emptyHint }}</p>
+      <a class="btn" [routerLink]="storePath">{{ text.browse }}</a>
+    </div>
+  } @else {
+    @if (error(); as message) { <p class="alert-box" role="alert">{{ message }}</p> }
+
+    <div class="layout">
+      <section class="list" aria-label="منتجات السلة">
+        <div class="list-head">
+          <span>{{ text.itemsCount(view()!.itemsCount) }}</span>
+          @if (confirmClear()) {
+            <span class="confirm" role="alertdialog" aria-label="تأكيد التفريغ">
+              {{ text.clearConfirm }}
+              <button type="button" class="danger" [disabled]="clearing()" (click)="clear()">{{ text.clearYes }}</button>
+              <button type="button" class="plain" [disabled]="clearing()" (click)="cancelClear()">{{ text.clearNo }}</button>
+            </span>
+          } @else {
+            <button type="button" class="plain red" [disabled]="anyBusy()" (click)="askClear()">{{ text.clear }}</button>
+          }
+        </div>
+
+        <a class="continue" [routerLink]="storePath">‹ متابعة التسوّق</a>
+        <ul>
+          @for (item of items(); track item.productId) {
+            <li>
+              <app-cart-item [item]="item" [busy]="isBusy(item.productId)"
+                             (quantityChange)="setQuantity(item.productId, $event)" (remove)="remove(item.productId)" />
+            </li>
+          }
+        </ul>
+      </section>
+
+      <app-order-summary class="side" [view]="view()!" [shippingFee]="fee()" />
+    </div>
+  }
+</div>

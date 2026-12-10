@@ -1,0 +1,35 @@
+<article class="row" [class.has-issue]="problem()" [attr.aria-busy]="busy()">
+  <a class="thumb" [routerLink]="link()" tabindex="-1" aria-hidden="true">
+    @if (item().image; as url) {
+      <img [src]="url | img:200" alt="" loading="lazy" decoding="async" />
+    } @else {
+      <svg class="ico placeholder"><use href="#i-bag" /></svg>
+    }
+  </a>
+
+  <div class="info">
+    <h3><a [routerLink]="link()">{{ name() }}</a></h3>
+    <p class="price">
+      <span class="sr-only">{{ text.unitPrice }}: </span>{{ unitPrice() }}
+      @if (oldPrice(); as old) { <s class="old"><span class="sr-only">قبل الخصم </span>{{ old }}</s> }
+    </p>
+  </div>
+
+  <app-quantity-stepper class="qty" [value]="item().quantity" [max]="maxQty()" [label]="name()"
+                        [disabled]="busy() || !item().available" (valueChange)="quantityChange.emit($event)" />
+
+  <p class="total"><span class="sr-only">{{ text.lineTotal }}: </span>{{ lineTotal() }}</p>
+
+  <button type="button" class="remove" [disabled]="busy()" (click)="remove.emit()" [attr.aria-label]="text.remove + ' ' + name()">
+    <svg class="ico" aria-hidden="true"><use href="#i-close" /></svg>
+  </button>
+
+  @if (problem(); as message) {
+    <p class="issue" role="alert">
+      {{ message }}
+      @if (canFix()) {
+        <button type="button" class="fix" [disabled]="busy()" (click)="quantityChange.emit(item().maxAllowed)">{{ text.fixQuantity(item().maxAllowed) }}</button>
+      }
+    </p>
+  }
+</article>

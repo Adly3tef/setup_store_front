@@ -1,0 +1,98 @@
+<a class="back" [routerLink]="ordersPath">› {{ text.back }}</a>
+
+@switch (state().status) {
+  @case ('loading') { <div class="skeleton" aria-busy="true" aria-label="جاري تحميل الطلب"></div> }
+  @case ('notFound') { <div class="state" role="status"><p>{{ text.notFound }}</p></div> }
+  @case ('error') {
+    <div class="state" role="alert">
+      <p>{{ text.error }}</p>
+      <button type="button" class="btn" (click)="retry()">{{ text.retry }}</button>
+    </div>
+  }
+  @default {
+    @if (order(); as o) {
+      <header class="head">
+        <div>
+          <p class="kicker">{{ text.orderNumber }}</p>
+          <h2 dir="ltr">{{ o.orderNumber }}</h2>
+          <p class="when">{{ text.placedAt }}: {{ dateTime(o.createdAt) }}</p>
+        </div>
+        <app-order-status-badge [status]="o.status" />
+      </header>
+
+      @if (o.status === 'cancelled') {
+        <p class="cancelled" role="status">
+          {{ o.cancelledAt ? text.cancelledOn(dateTime(o.cancelledAt)) : cancelledBy() }}
+          @if (o.cancelReason) { <br /><span>{{ text.reasonLabel }}: {{ o.cancelReason }}</span> }
+        </p>
+      } @else {
+        <ol class="steps" aria-label="مراحل الطلب">
+          @for (s of steps(); track s.step) {
+            <li [class.done]="s.done" [class.current]="s.current" [attr.aria-current]="s.current ? 'step' : null">
+              <span class="dot" aria-hidden="true"></span>{{ s.label }}
+            </li>
+          }
+        </ol>
+      }
+
+      <div class="layout">
+        <div class="col">
+          <section class="card" aria-labelledby="d-items">
+            <h3 id="d-items">{{ text.itemsTitle }}</h3>
+            <ul class="items">
+              @for (it of o.items; track $index) {
+                <li>
+                  <span class="thumb">@if (it.image) { <img [src]="it.image | img:120" [alt]="label(it.name)" loading="lazy" /> }</span>
+                  <span class="name">{{ label(it.name) }} <small>× {{ it.quantity }}</small></span>
+                  <span class="line">{{ money(it.lineTotal) }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+
+          <section class="card" aria-labelledby="d-addr">
+            <h3 id="d-addr">{{ text.addressTitle }}</h3>
+            <address>
+              <strong>{{ o.shippingAddress.fullName }}</strong>
+              <span dir="ltr">{{ o.shippingAddress.phone }}</span>
+              <span>{{ o.shippingAddress.governorate }}، {{ o.shippingAddress.city }}</span>
+              <span>{{ o.shippingAddress.street }}</span>
+              @if (o.shippingAddress.details) { <span>{{ o.shippingAddress.details }}</span> }
+              @if (o.shippingAddress.landmark) { <span>{{ o.shippingAddress.landmark }}</span> }
+            </address>
+            @if (o.notes) { <p class="notes"><b>{{ text.notesTitle }}:</b> {{ o.notes }}</p> }
+          </section>
+        </div>
+
+        <aside class="col">
+          <section class="card" aria-label="ملخص الطلب">
+            <app-order-totals [subtotal]="o.subtotal" [discount]="o.discount" [automatic]="o.automaticDiscount ?? null" [shipping]="o.shippingFee" />
+            <dl class="pay">
+              <div><dt>{{ text.payment }}</dt><dd>{{ payments[o.paymentMethod] }}</dd></div>
+              <div><dt>{{ text.paymentStatus }}</dt><dd>{{ paymentStatuses[o.paymentStatus] }}</dd></div>
+            </dl>
+          </section>
+
+          @if (canCancel()) {
+            <section class="card" aria-label="إلغاء الطلب">
+              @if (!confirming()) {
+                <button type="button" class="cancel-btn" (click)="askCancel()">{{ text.cancel }}</button>
+              } @else {
+                <p class="ask">{{ text.cancelConfirm }}</p>
+                <label class="reason-label" for="cancel-reason">{{ text.cancelReason }}</label>
+                <textarea id="cancel-reason" rows="3" [formControl]="reason" [attr.maxlength]="maxReason"></textarea>
+                @if (cancelError(); as message) { <p class="alert" role="alert">{{ message }}</p> }
+                <div class="actions">
+                  <button type="button" class="cancel-btn solid" [disabled]="cancelling()" (click)="confirmCancel()">{{ cancelling() ? text.cancelling : text.cancelYes }}</button>
+                  <button type="button" class="ghost" [disabled]="cancelling()" (click)="dismissCancel()">{{ text.cancelNo }}</button>
+                </div>
+              }
+            </section>
+          } @else if (o.status !== 'cancelled' && o.status !== 'delivered') {
+            <p class="hint-note">{{ text.cantCancel }}</p>
+          }
+        </aside>
+      </div>
+    }
+  }
+}

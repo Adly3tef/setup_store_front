@@ -1,0 +1,36 @@
+<adm-page-header title="القطاعات" subtitle="أنواع المنشآت (عيادات، مطاعم...) وفورم طلب التجهيز الخاص بكل قطاع">
+  <a class="adm-btn primary" [routerLink]="paths.newSector">+ قطاع جديد</a>
+</adm-page-header>
+
+@if (items(); as list) {
+  <section class="adm-card">
+    @if (list.length) {
+      <ul class="adm-list">
+        @for (s of list; track s._id; let i = $index) {
+          <li>
+            <span class="adm-thumb">@if (s.image) { <img [src]="s.image.url" alt="" loading="lazy" /> } @else { <svg class="ico" aria-hidden="true"><use href="#i-store" /></svg> }</span>
+            <span class="adm-grow">
+              <a class="adm-link" [routerLink]="paths.sector(s._id)">{{ label(s.name) }}</a>
+              <small class="adm-muted" dir="ltr">{{ s.slug }}</small>
+              @if (!s.isActive) { <span class="adm-chips"><span class="adm-chip bad">مخفي</span></span> }
+            </span>
+            <span class="adm-row-actions">
+              <button type="button" class="adm-btn" [disabled]="i === 0 || !!act.busy()" (click)="move(i, -1)" aria-label="لفوق">▲</button>
+              <button type="button" class="adm-btn" [disabled]="i === list.length - 1 || !!act.busy()" (click)="move(i, 1)" aria-label="لتحت">▼</button>
+              <button type="button" class="adm-btn" [disabled]="!!act.busy()" (click)="toggle(s)">{{ s.isActive ? 'إخفاء' : 'إظهار' }}</button>
+              <a class="adm-btn" [routerLink]="paths.sector(s._id)">تعديل</a>
+              <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="askDelete(s)">حذف</button>
+            </span>
+          </li>
+        }
+      </ul>
+    } @else { <p class="adm-muted">مفيش قطاعات لسه.</p> }
+  </section>
+
+  <adm-confirm [open]="!!deleting()" title="حذف القطاع" [message]="'هيتحذف القطاع «' + label(deleting()?.name) + '». لو فيه منتجات أو طلبات تجهيز هيترفض (اخفيه بدل كده).'"
+    tone="danger" confirmLabel="حذف" [busy]="act.busy() === 'delete'" [error]="act.error()" (confirmed)="confirmDelete()" (closed)="deleting.set(null)" />
+} @else if (loadError()) {
+  <adm-state kind="error" [message]="loadError()!" (retry)="load()" />
+} @else {
+  <adm-state kind="loading" />
+}

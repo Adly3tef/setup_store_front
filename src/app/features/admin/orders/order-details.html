@@ -1,0 +1,114 @@
+@if (order(); as o) {
+  <adm-page-header [title]="'طلب ' + o.orderNumber" [back]="listPath" backLabel="كل الطلبات" [subtitle]="date(o.createdAt)">
+    <app-order-status-badge [status]="o.status" />
+    @if (o.user?._id) { <adm-notify [userId]="o.user!._id" [name]="o.shippingAddress.fullName || 'العميل'" [url]="'/account/orders/' + o._id" /> }
+    @if (next(); as n) {
+      <button type="button" class="adm-btn primary" [disabled]="!!act.busy()" (click)="advance()">
+        {{ act.busy() === 'status' ? 'جاري التحديث...' : n.label }}
+      </button>
+    }
+    @if (canCollect()) { <button type="button" class="adm-btn" [disabled]="!!act.busy()" (click)="openDialog('collect')">تم تحصيل المبلغ</button> }
+    @if (canCancel()) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="openDialog('cancel')">إلغاء الطلب</button> }
+  </adm-page-header>
+
+  <div class="adm-split">
+    <div class="adm-grid" style="grid-template-columns: minmax(0, 1fr)">
+      <section class="adm-card">
+        <h2>المنتجات</h2>
+        <div class="adm-table-wrap" style="border: 0">
+          <table class="adm-table">
+            <thead><tr><th>المنتج</th><th>السعر</th><th>الكمية</th><th>الإجمالي</th></tr></thead>
+            <tbody>
+              @for (i of o.items; track $index) {
+                <tr>
+                  <td data-label="المنتج">{{ label(i.name) }}<br /><small class="adm-muted" dir="ltr">{{ i.sku }}</small></td>
+                  <td data-label="السعر" class="adm-num">{{ money(i.unitPrice) }}</td>
+                  <td data-label="الكمية" class="adm-num">{{ i.quantity }}</td>
+                  <td data-label="الإجمالي" class="adm-num">{{ money(i.lineTotal) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <dl class="adm-dl">
+          <div><dt>المجموع الفرعي</dt><dd class="adm-num">{{ money(o.subtotal) }}</dd></div>
+          @if (o.automaticDiscount; as a) { <div><dt>{{ a.kind === 'referral' ? 'خصم الإحالة' : 'خصم العودة' }}</dt><dd class="adm-num">- {{ money(a.amount) }}</dd></div> }
+          @if (o.discount) { <div><dt>الخصم @if (o.coupon) { ({{ o.coupon.code }}) }</dt><dd class="adm-num">- {{ money(o.discount) }}</dd></div> }
+          <div><dt>الشحن</dt><dd class="adm-num">{{ o.shippingFee ? money(o.shippingFee) : 'مجاني' }}</dd></div>
+          <div class="adm-total"><dt>الإجمالي</dt><dd class="adm-num">{{ money(o.total) }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="adm-card">
+        <h2>سجل الحالات</h2>
+        <ol class="adm-timeline">
+          @for (h of history(); track $index) {
+            <li>
+              <strong>{{ statusLabels[h.status] }}</strong>
+              <small>{{ date(h.at) }}@if (personName(h.by)) { · {{ personName(h.by) }} }</small>
+              @if (h.note) { <span>{{ h.note }}</span> }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+
+    <div class="adm-grid" style="grid-template-columns: minmax(0, 1fr)">
+      @if (o.paymentStatus === 'paid') {
+        <section class="adm-card">
+          <h2>فاتورة الإيميل</h2>
+          <dl class="adm-dl">
+            <div><dt>الحالة</dt><dd><span [class]="'adm-chip ' + (o.invoiceEmailStatus === 'sent' ? 'good' : o.invoiceEmailStatus === 'failed' ? 'bad' : 'warn')">{{ invoiceLabels[o.invoiceEmailStatus ?? 'pending'] }}</span></dd></div>
+            @if (o.invoiceEmailSentAt) { <div><dt>اتبعتت في</dt><dd>{{ date(o.invoiceEmailSentAt) }}</dd></div> }
+            @if (o.invoiceEmailAttempts) { <div><dt>المحاولات</dt><dd class="adm-num">{{ o.invoiceEmailAttempts }}</dd></div> }
+          </dl>
+          <button type="button" class="adm-btn" [disabled]="!!act.busy() || o.invoiceEmailStatus === 'sending'" (click)="resendInvoice()">{{ act.busy() === 'invoice' ? 'جاري الإرسال...' : 'إعادة إرسال الفاتورة' }}</button>
+        </section>
+      }
+
+      <section class="adm-card">
+        <h2>العميل والتوصيل</h2>
+        <dl class="adm-dl">
+          <div><dt>الاسم</dt><dd>{{ o.shippingAddress.fullName }}</dd></div>
+          <div><dt>التليفون</dt><dd dir="ltr"><a href="tel:{{ o.shippingAddress.phone }}">{{ o.shippingAddress.phone }}</a></dd></div>
+          @if (o.user?.email) { <div><dt>الإيميل</dt><dd dir="ltr">{{ o.user?.email }}</dd></div> }
+          <div><dt>العنوان</dt><dd>{{ o.shippingAddress.governorate }} - {{ o.shippingAddress.city }}<br />{{ o.shippingAddress.street }}@if (o.shippingAddress.details) { ، {{ o.shippingAddress.details }} }</dd></div>
+          @if (o.shippingAddress.landmark) { <div><dt>علامة مميزة</dt><dd>{{ o.shippingAddress.landmark }}</dd></div> }
+          @if (o.notes) { <div><dt>ملاحظات العميل</dt><dd class="adm-pre">{{ o.notes }}</dd></div> }
+        </dl>
+      </section>
+
+      <section class="adm-card">
+        <h2>الدفع</h2>
+        <dl class="adm-dl">
+          <div><dt>الطريقة</dt><dd>{{ paymentLabels[o.paymentMethod] }}</dd></div>
+          <div><dt>الحالة</dt><dd><span class="adm-chip" [class.good]="o.paymentStatus === 'paid'">{{ paymentStatusLabels[o.paymentStatus] }}</span></dd></div>
+          @if (o.paidAt) { <div><dt>تاريخ التحصيل</dt><dd>{{ date(o.paidAt) }}</dd></div> }
+          @if (o.paidAmount) { <div><dt>المبلغ المحصّل</dt><dd class="adm-num">{{ money(o.paidAmount) }}</dd></div> }
+          @if (o.collectedBy) { <div><dt>حصّله</dt><dd>{{ o.collectedBy.name }}</dd></div> }
+        </dl>
+      </section>
+
+      @if (o.status === 'cancelled') {
+        <section class="adm-card">
+          <h2>الإلغاء</h2>
+          <dl class="adm-dl">
+            <div><dt>تاريخ الإلغاء</dt><dd>{{ date(o.cancelledAt) }}</dd></div>
+            <div><dt>ألغاه</dt><dd>{{ o.cancelledBy === 'admin' ? 'الإدارة' : 'العميل' }}</dd></div>
+            @if (o.cancelReason) { <div><dt>السبب</dt><dd>{{ o.cancelReason }}</dd></div> }
+          </dl>
+        </section>
+      }
+    </div>
+  </div>
+
+  <adm-confirm [open]="dialog() === 'collect'" title="تأكيد تحصيل المبلغ" [message]="'تأكيد إنك استلمت ' + money(o.total) + ' كاش من العميل؟'"
+    confirmLabel="تأكيد التحصيل" [busy]="act.busy() === 'collect'" [error]="act.error()" (confirmed)="confirmCollect()" (closed)="closeDialog()" />
+  <adm-confirm [open]="dialog() === 'cancel'" title="إلغاء الطلب" message="الكميات هترجع للمخزون. العملية دي مش بترجع." tone="danger" confirmLabel="إلغاء الطلب"
+    reasonLabel="سبب الإلغاء (اختياري)" [busy]="act.busy() === 'cancel'" [error]="act.error()" (confirmed)="confirmCancel($event)" (closed)="closeDialog()" />
+} @else if (view().status === 'error') {
+  <adm-page-header title="الطلب" [back]="listPath" backLabel="كل الطلبات" />
+  <adm-state kind="error" (retry)="reload()" />
+} @else {
+  <adm-state kind="loading" />
+}

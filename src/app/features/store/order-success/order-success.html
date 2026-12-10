@@ -1,0 +1,65 @@
+<div class="container page">
+  @switch (state().status) {
+    @case ('loading') { <div class="skeleton" aria-busy="true" aria-label="جاري تحميل الطلب"></div> }
+    @case ('notFound') {
+      <div class="state" role="status">
+        <p>{{ text.notFound }}</p>
+        <a class="btn" [routerLink]="storePath">{{ text.continue }}</a>
+      </div>
+    }
+    @case ('error') {
+      <div class="state" role="alert">
+        <p>{{ text.error }}</p>
+        <button type="button" class="btn" (click)="retry()">{{ text.retry }}</button>
+      </div>
+    }
+    @default {
+      @if (order(); as o) {
+        <header class="hero" role="status">
+          <span class="tick" aria-hidden="true"><svg class="ico"><use href="#i-check" /></svg></span>
+          <h1>{{ text.title }}</h1>
+          <p>{{ text.subtitle }}</p>
+          <dl class="meta">
+            <div><dt>{{ text.orderNumber }}</dt><dd dir="ltr">{{ o.orderNumber }}</dd></div>
+            <div><dt>{{ text.status }}</dt><dd>{{ statusLabel() }}</dd></div>
+            <div><dt>{{ text.payment }}</dt><dd>{{ payments[o.paymentMethod] }}</dd></div>
+          </dl>
+        </header>
+
+        <div class="layout">
+          <section class="card" aria-labelledby="s-items">
+            <h2 id="s-items">{{ text.itemsTitle }}</h2>
+            <ul class="items">
+              @for (item of o.items; track item.product) {
+                <li>
+                  <span class="thumb">@if (item.image; as url) { <img [src]="url | img:120" alt="" loading="lazy" decoding="async" /> }</span>
+                  <span class="name">{{ label(item.name) }} <small>× {{ item.quantity }}</small></span>
+                  <span class="line">{{ money(item.lineTotal) }}</span>
+                </li>
+              }
+            </ul>
+            <app-order-totals [subtotal]="o.subtotal" [discount]="o.discount" [automatic]="o.automaticDiscount ?? null" [shipping]="o.shippingFee" />
+          </section>
+
+          <section class="card" aria-labelledby="s-addr">
+            <h2 id="s-addr">{{ text.addressTitle }}</h2>
+            <address>
+              <strong>{{ o.shippingAddress.fullName }}</strong>
+              <span dir="ltr">{{ o.shippingAddress.phone }}</span>
+              <span>{{ o.shippingAddress.governorate }}، {{ o.shippingAddress.city }}</span>
+              <span>{{ o.shippingAddress.street }}</span>
+              @if (o.shippingAddress.details) { <span>{{ o.shippingAddress.details }}</span> }
+              @if (o.shippingAddress.landmark) { <span>{{ o.shippingAddress.landmark }}</span> }
+            </address>
+            @if (o.notes) {
+              <h3>{{ text.notesTitle }}</h3>
+              <p class="notes">{{ o.notes }}</p>
+            }
+          </section>
+        </div>
+
+        <a class="btn" [routerLink]="storePath">{{ text.continue }}</a>
+      }
+    }
+  }
+</div>

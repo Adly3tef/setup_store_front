@@ -1,0 +1,49 @@
+<adm-page-header title="عروض العودة" subtitle="خصم للعميل اللي بيطلب تاني بعد استلام طلبه بفترة قصيرة">
+  <a class="adm-btn" [routerLink]="paths.growthSettings">الإعدادات</a>
+  @if (ready()?.items?.length) {
+    <adm-purge mode="all" path="/admin/comeback-uses" noun="عرض العودة" plural="عروض العودة" note="بيمسح سجل كل العروض المستخدمة (الطلبات نفسها مش هتتمسح)." (deleted)="list.reload()" />
+  }
+</adm-page-header>
+
+<div class="adm-filters">
+  <select class="adm-select" aria-label="الحالة" (change)="set('active', $event)">
+    <option value="" [selected]="!filters()['active']">الكل</option>
+    <option value="true" [selected]="filters()['active'] === 'true'">فعّالة</option>
+    <option value="false" [selected]="filters()['active'] === 'false'">ملغية</option>
+  </select>
+  <label class="adm-field inline"><span>من</span><input type="date" [value]="filters()['from'] || ''" (change)="set('from', $event)" /></label>
+  <label class="adm-field inline"><span>إلى</span><input type="date" [value]="filters()['to'] || ''" (change)="set('to', $event)" /></label>
+</div>
+
+@if (summary(); as s) {
+  <div class="adm-grid kpis">
+    <div class="adm-kpi"><span>استخدامات فعّالة</span><strong>{{ s.uses }}</strong></div>
+    <div class="adm-kpi"><span>إجمالي الخصم</span><strong>{{ money(s.discountGiven) }}</strong></div>
+  </div>
+}
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>العميل</th><th>الطلب الجديد</th><th>الطلب السابق</th><th>الخصم</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+          @for (u of page.items; track u._id) {
+            <tr>
+              <td data-label="العميل">@if (u.user) { <a class="adm-link" [routerLink]="paths.user(u.user._id)">{{ u.user.name }}</a> } @else { — }</td>
+              <td data-label="الطلب الجديد">@if (u.order) { <a class="adm-link" [routerLink]="paths.order(u.order._id)" dir="ltr">{{ u.order.orderNumber }}</a> } @else { — }</td>
+              <td data-label="الطلب السابق">@if (u.sourceOrder) { <a class="adm-link" [routerLink]="paths.order(u.sourceOrder._id)" dir="ltr">{{ u.sourceOrder.orderNumber }}</a> } @else { — }</td>
+              <td data-label="الخصم" class="adm-num">{{ money(u.discountAmount) }}</td>
+              <td data-label="التاريخ">{{ when(u.createdAt) }}</td>
+              <td data-label="الحالة"><span [class]="'adm-chip ' + (u.active ? 'good' : 'bad')">{{ u.active ? 'فعّال' : 'ملغي' }}</span></td>
+              <td><adm-purge path="/admin/comeback-uses" [id]="u._id" noun="عرض العودة" (deleted)="list.reload()" /></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else { <adm-state kind="empty" message="مفيش استخدامات لسه." /> }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else { <adm-state kind="loading" /> }

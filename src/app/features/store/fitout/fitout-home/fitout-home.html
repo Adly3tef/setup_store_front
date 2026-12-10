@@ -1,0 +1,47 @@
+<section class="hero">
+  <div class="container hero-in">
+    <h1>{{ text.title }}</h1>
+    <p>{{ text.subtitle }}</p>
+    @if (loggedIn()) { <a class="mine" [routerLink]="myRequestsPath">{{ text.myRequests }}</a> }
+  </div>
+</section>
+
+<div class="container page">
+  <h2>{{ text.sectorsTitle }}</h2>
+
+  @switch (state().status) {
+    @case ('loading') {
+      <div class="grid" aria-busy="true"> @for (i of [1, 2, 3, 4]; track i) { <div class="sk"></div> } </div>
+    }
+    @case ('error') {
+      <div class="state" role="alert"><p>{{ text.error }}</p><button type="button" class="btn" (click)="retry()">{{ text.retry }}</button></div>
+    }
+    @default {
+      @if (sectors().length === 0) {
+        <div class="state" role="status"><p>{{ text.empty }}</p></div>
+      } @else {
+        <ul class="grid">
+          @for (s of sectors(); track s._id) {
+            <li>
+              <a class="card" [routerLink]="[base, s.slug]">
+                <span class="img">@if (s.image?.url) { <img [src]="s.image!.url | img:600" [alt]="label(s.name)" loading="lazy" /> }</span>
+                <span class="body">
+                  <strong>{{ label(s.name) }}</strong>
+                  @if (label(s.description)) { <span class="desc">{{ label(s.description) }}</span> }
+                  <span class="go">{{ text.open }} ‹</span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+
+  <h2>إزاي بنشتغل؟</h2>
+  <ol class="steps" aria-label="طريقة الشغل">
+    @for (s of steps; track s.title; let i = $index) {
+      <li><span class="num" aria-hidden="true">{{ i + 1 }}</span><div><h3>{{ s.title }}</h3><p>{{ s.text }}</p></div></li>
+    }
+  </ol>
+</div>

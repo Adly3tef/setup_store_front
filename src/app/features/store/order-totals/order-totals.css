@@ -1,0 +1,10 @@
+:host { display: block; }
+.lines { display: grid; margin: 0; }
+.lines div { display: flex; justify-content: space-between; gap: 12px; padding-block: 9px; font-size: 14.5px; }
+.lines dt { color: var(--muted); }
+.lines dd { margin: 0; font-weight: 600; }
+.lines .disc dd { color: var(--success); }
+.lines .grand { margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 17px; }
+.lines .grand dt { color: var(--ink); font-weight: 700; }
+.lines .grand dd { font-weight: 800; color: var(--green); }
+small { font-size: 12px; font-weight: 400; color: var(--muted); }

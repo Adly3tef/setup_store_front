@@ -1,0 +1,53 @@
+<adm-page-header title="التقييمات" subtitle="آراء العملاء في المتجر (تقييم واحد لكل عميل)">
+  @if (ready()?.items?.length) {
+    <adm-purge mode="all" path="/admin/reviews" noun="التقييم" plural="التقييمات" note="بيمسح كل التقييمات (الظاهرة والمخفية) نهائيًا." (deleted)="list.reload()" />
+  }
+</adm-page-header>
+
+<div class="adm-filters">
+  <adm-search placeholder="في التعليق أو الاسم" [value]="filters()['q'] || ''" (searched)="list.setFilters({ q: $event })" />
+  <select class="adm-select" aria-label="الحالة" (change)="set('status', $event)">
+    <option value="" [selected]="!filters()['status']">الكل</option>
+    <option value="visible" [selected]="filters()['status'] === 'visible'">ظاهر</option>
+    <option value="deleted" [selected]="filters()['status'] === 'deleted'">مخفي</option>
+  </select>
+  <select class="adm-select" aria-label="التقييم" (change)="set('rating', $event)">
+    <option value="" [selected]="!filters()['rating']">كل النجوم</option>
+    @for (n of [5, 4, 3, 2, 1]; track n) { <option [value]="n" [selected]="filters()['rating'] === '' + n">{{ n }} نجوم</option> }
+  </select>
+</div>
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>العميل</th><th>التقييم</th><th>التعليق</th><th>التاريخ</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>
+          @for (r of page.items; track r._id) {
+            <tr>
+              <td data-label="العميل">{{ r.displayName }}@if (r.user) { <br /><small class="adm-muted" dir="ltr">{{ r.user.email || r.user.phone }}</small> }</td>
+              <td data-label="التقييم"><span [attr.aria-label]="r.rating + ' من 5'" style="color: var(--gold); letter-spacing: 2px; white-space: nowrap">{{ stars(r.rating) }}</span></td>
+              <td data-label="التعليق" class="adm-pre">{{ r.comment }}</td>
+              <td data-label="التاريخ">{{ when(r.createdAt) }}</td>
+              <td data-label="الحالة">
+                <span [class]="'adm-chip ' + (r.isVisible ? 'good' : 'bad')">{{ r.isVisible ? 'ظاهر' : 'مخفي' }}</span>
+                @if (!r.isVisible) { <br /><small class="adm-muted">{{ r.deletedBy?.name }}@if (r.deleteReason) { · {{ r.deleteReason }} }</small> }
+              </td>
+              <td class="adm-row-actions">
+                @if (r.isVisible) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="askDelete(r)">إخفاء</button> }
+                @else { <button type="button" class="adm-btn" [disabled]="!!act.busy()" (click)="restore(r)">استرجاع</button> }
+                <adm-purge path="/admin/reviews" [id]="r._id" suffix="/permanent" noun="التقييم" note="غير الإخفاء، الحذف هنا بيمسحه خالص." (deleted)="list.reload()" />
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else { <adm-state kind="empty" message="مفيش تقييمات." /> }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else { <adm-state kind="loading" /> }
+
+<adm-confirm [open]="!!target()" title="إخفاء التقييم" message="التقييم هيختفي من الموقع وتقدر ترجّعه بعدين." tone="danger" confirmLabel="إخفاء"
+  reasonLabel="السبب (اختياري)" [busy]="act.busy() === 'del'" [error]="act.error()" (confirmed)="del($event)" (closed)="target.set(null)" />

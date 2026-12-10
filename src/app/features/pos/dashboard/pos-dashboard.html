@@ -1,0 +1,51 @@
+<adm-page-header [title]="'أهلاً ' + (data()?.employee?.name ?? '')" subtitle="مبيعاتك أنت بس (المرتجع الكامل مش بيتحسب)">
+  <a class="adm-btn primary" [routerLink]="paths.newSale">+ بيع جديد</a>
+</adm-page-header>
+
+@if (data(); as d) {
+  <div class="adm-grid kpis">
+    <div class="adm-kpi"><span>مبيعات النهارده</span><strong>{{ money(d.today.amount) }}</strong><small>{{ d.today.sales }} عملية · {{ d.today.pieces }} قطعة</small></div>
+    <div class="adm-kpi"><span>آخر {{ d.period.days }} يوم</span><strong>{{ money(d.period.amount) }}</strong><small>{{ d.period.sales }} عملية · {{ d.period.pieces }} قطعة</small></div>
+    <div class="adm-kpi"><span>الإجمالي من البداية</span><strong>{{ money(d.allTime.amount) }}</strong><small>{{ d.allTime.sales }} عملية · {{ d.allTime.pieces }} قطعة</small></div>
+  </div>
+
+  <section class="adm-card">
+    <div class="adm-head" style="margin: 0 0 12px">
+      <h2 style="margin: 0">المبيعات اليومية</h2>
+      <div class="adm-tabs" role="group" aria-label="الفترة">
+        @for (r of ranges; track r) { <button type="button" [class.on]="days() === r" [attr.aria-pressed]="days() === r" (click)="setDays(r)">{{ r }} يوم</button> }
+      </div>
+    </div>
+    <div class="pos-bars" role="img" [attr.aria-label]="'مبيعات آخر ' + d.period.days + ' يوم'">
+      @for (b of bars(); track b.day) {
+        <div class="pos-bar" [title]="shortDay(b.day) + ': ' + money(b.amount)"><i [style.height.%]="b.h"></i></div>
+      }
+    </div>
+  </section>
+
+  <section class="adm-card">
+    <h2>آخر المبيعات</h2>
+    @if (d.recentSales.length) {
+      <div class="adm-table-wrap" style="border: 0">
+        <table class="adm-table">
+          <thead><tr><th>الرقم</th><th>الوقت</th><th>القطع</th><th>الإجمالي</th><th>الحالة</th></tr></thead>
+          <tbody>
+            @for (s of d.recentSales; track s._id) {
+              <tr>
+                <td data-label="الرقم"><a class="adm-link" [routerLink]="paths.sale(s._id)" dir="ltr">{{ s.saleNumber }}</a></td>
+                <td data-label="الوقت">{{ when(s.soldAt) }}</td>
+                <td data-label="القطع" class="adm-num">{{ s.itemsCount }}</td>
+                <td data-label="الإجمالي" class="adm-num">{{ money(s.total) }}</td>
+                <td data-label="الحالة"><span [class]="'adm-chip ' + status[s.status].tone">{{ status[s.status].label }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <p class="adm-muted">لسه معملتش أي بيع. ابدأ من "بيع جديد".</p> }
+  </section>
+} @else if (state() === 'error') {
+  <adm-state kind="error" [message]="error()" (retry)="load()" />
+} @else {
+  <adm-state kind="loading" />
+}

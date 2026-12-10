@@ -1,0 +1,39 @@
+<adm-page-header title="الإشعارات" subtitle="تنبيهات المخزون القليل والنافد">
+  <button type="button" class="adm-btn" [disabled]="!!act.busy()" (click)="readAll()">تعليم الكل كمقروء</button>
+  <button type="button" class="adm-btn" [disabled]="!!act.busy()" (click)="deleteRead()">حذف المقروء المقفول</button>
+</adm-page-header>
+
+<div class="adm-filters">
+  <select class="adm-select" aria-label="النوع" (change)="set('type', $event)">
+    <option value="" [selected]="!filters()['type']">كل الأنواع</option>
+    <option value="low_stock" [selected]="filters()['type'] === 'low_stock'">قرب يخلص</option>
+    <option value="out_of_stock" [selected]="filters()['type'] === 'out_of_stock'">نفد</option>
+  </select>
+  <select class="adm-select" aria-label="القراءة" (change)="set('unread', $event)">
+    <option value="" [selected]="!filters()['unread']">الكل</option>
+    <option value="true" [selected]="filters()['unread'] === 'true'">غير مقروء</option>
+  </select>
+</div>
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <ul class="adm-card flush adm-notifs" style="list-style: none; margin: 0; padding: 0">
+      @for (n of page.items; track n._id) {
+        <li [class.unread]="!n.read" style="display: flex; gap: 12px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line)">
+          <div style="flex: 1; min-width: 0">
+            <strong>{{ label(n.productName) }}</strong>
+            <span [class]="'adm-chip ' + (n.type === 'out_of_stock' ? 'bad' : 'warn')" style="margin-inline-start: 8px">{{ n.type === 'out_of_stock' ? 'نفد' : 'قرب يخلص' }}</span>
+            @if (!n.open) { <span class="adm-chip good">اتحل</span> }
+            <br />
+            <small class="adm-muted">المخزون وقت التنبيه {{ n.stockAtAlert }} (الحد {{ n.threshold }})@if (n.open && n.currentStock != null) { · دلوقتي {{ n.currentStock }} } · {{ when(n.createdAt) }}</small>
+          </div>
+          @if (n.productId) { <a class="adm-btn" [routerLink]="paths.product(n.productId)">المنتج</a> }
+          @if (!n.read) { <button type="button" class="adm-btn" [disabled]="!!act.busy()" (click)="read(n)">مقروء</button> }
+        </li>
+      }
+    </ul>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else { <adm-state kind="empty" message="مفيش إشعارات." /> }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else { <adm-state kind="loading" /> }

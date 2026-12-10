@@ -1,0 +1,78 @@
+<adm-page-header title="سجل العمليات" subtitle="مين عمل إيه ومتى على المتجر">
+  @if (ready()?.items?.length) {
+    <adm-purge mode="all" path="/admin/audit-logs" noun="العملية" plural="العمليات" buttonText="حذف كل السجل" note="بيمسح السجل كله، وعملية المسح نفسها بتتسجّل." (deleted)="list.reload()" />
+  }
+</adm-page-header>
+
+<div class="adm-filters">
+  <label class="adm-field inline"><span>القسم</span>
+    <select class="adm-select" (change)="set('module', $event)">
+      <option value="" [selected]="!filters()['module']">الكل</option>
+      @for (m of modules; track m[0]) { <option [value]="m[0]" [selected]="filters()['module'] === m[0]">{{ m[1] }}</option> }
+    </select>
+  </label>
+  <label class="adm-field inline"><span>المنفّذ</span>
+    <select class="adm-select" (change)="set('actorRole', $event)">
+      <option value="" [selected]="!filters()['actorRole']">الكل</option>
+      <option value="admin" [selected]="filters()['actorRole'] === 'admin'">أدمن</option>
+      <option value="employee" [selected]="filters()['actorRole'] === 'employee'">موظف</option>
+    </select>
+  </label>
+  <label class="adm-field inline"><span>النوع</span>
+    <select class="adm-select" (change)="set('method', $event)">
+      <option value="" [selected]="!filters()['method']">الكل</option>
+      <option value="POST" [selected]="filters()['method'] === 'POST'">إضافة</option>
+      <option value="PATCH" [selected]="filters()['method'] === 'PATCH'">تعديل</option>
+      <option value="DELETE" [selected]="filters()['method'] === 'DELETE'">حذف</option>
+    </select>
+  </label>
+  <label class="adm-field inline"><span>من</span><input type="date" [value]="filters()['from'] || ''" (change)="set('from', $event)" /></label>
+  <label class="adm-field inline"><span>إلى</span><input type="date" [value]="filters()['to'] || ''" (change)="set('to', $event)" /></label>
+</div>
+
+@if (ready(); as page) {
+  @if (page.items.length) {
+    <div class="adm-card flush">
+      <ul class="adm-log">
+        @for (e of page.items; track e._id) {
+          <li>
+            <button type="button" class="adm-log-row" [attr.aria-expanded]="open() === e._id" (click)="toggle(e._id)">
+              @if (e.method === 'DELETE') { <span class="adm-chip bad">حذف</span> }
+              <span class="adm-log-main"><strong>{{ e.actorName || 'أدمن' }}</strong> {{ describe(e) }}@if (e.actorRole === 'employee') { <small class="adm-muted"> (موظف)</small> }</span>
+              <span class="adm-muted adm-log-when">{{ when(e.at) }}</span>
+            </button>
+            @if (open() === e._id) {
+              <div class="adm-log-detail">
+                <div class="adm-head-actions"><adm-purge path="/admin/audit-logs" [id]="e._id" noun="العملية" (deleted)="list.reload()" /></div>
+                <dl class="adm-dl">
+                  <div><dt>اللي عمل العملية</dt><dd>{{ e.actorName || 'أدمن' }} ({{ roles[e.actorRole || 'admin'] }})</dd></div>
+                  <div><dt>التاريخ</dt><dd>{{ when(e.at) }}</dd></div>
+                  @if (moduleLabel(e.module)) { <div><dt>القسم</dt><dd>{{ moduleLabel(e.module) }}</dd></div> }
+                  @for (f of friendly(e); track f.label) { <div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div> }
+                </dl>
+                <details class="adm-tech">
+                  <summary>تفاصيل تقنية (للمطوّر)</summary>
+                  <dl class="adm-dl">
+                    <div><dt>المسار</dt><dd dir="ltr">{{ e.method }} {{ e.route }}</dd></div>
+                    @if (e.entityId) { <div><dt>المعرّف</dt><dd dir="ltr">{{ e.entityId }}</dd></div> }
+                    @if (e.changedFields?.length) { <div><dt>الحقول</dt><dd dir="ltr">{{ e.changedFields!.join(', ') }}</dd></div> }
+                    @if (e.statusCode) { <div><dt>الكود</dt><dd class="adm-num">{{ e.statusCode }}</dd></div> }
+                    @if (e.ip) { <div><dt>IP</dt><dd dir="ltr">{{ e.ip }}</dd></div> }
+                  </dl>
+                  @if (e.values) { <pre class="adm-pre" dir="ltr">{{ json(e.values) }}</pre> }
+                </details>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+    <app-pagination [page]="page.meta.page" [pages]="page.meta.pages" />
+  } @else {
+    <adm-state kind="empty" message="مفيش عمليات مسجّلة بالفلاتر دي." />
+  }
+} @else if (list.state().status === 'error') {
+  <adm-state kind="error" (retry)="list.reload()" />
+} @else {
+  <adm-state kind="loading" />
+}

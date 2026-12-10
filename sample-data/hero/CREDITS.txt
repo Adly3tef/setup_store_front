@@ -1,0 +1,7 @@
+صور تجريبية (hero-*.webp) مرندرة من موديلات ثلاثية الأبعاد، تقدر ترفعها كصور بانرات للتجربة.
+مش بتتخدم من الموقع نفسه، الصور الحقيقية بتيجي من الباك (Cloudinary).
+
+3D models: Wayfair, LLC (modeled by Eric Chadwick), from KhronosGroup/glTF-Sample-Assets
+https://github.com/KhronosGroup/glTF-Sample-Assets
+- ChairDamaskPurplegold.glb, GlamVelvetSofa.glb  (c) 2021 Wayfair, LLC. CC BY 4.0
+  https://creativecommons.org/licenses/by/4.0/

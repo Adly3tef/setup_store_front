@@ -1,0 +1,7 @@
+3D models: Wayfair, LLC (modeled by Eric Chadwick), from KhronosGroup/glTF-Sample-Assets
+https://github.com/KhronosGroup/glTF-Sample-Assets
+
+- ChairDamaskPurplegold.glb  (c) 2021 Wayfair, LLC. CC BY 4.0
+- GlamVelvetSofa.glb         (c) 2021 Wayfair, LLC. CC BY 4.0
+  License: https://creativecommons.org/licenses/by/4.0/
+  Attribution required: keep this file or credit "Models by Wayfair, LLC" somewhere on your site.

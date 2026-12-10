@@ -1,0 +1,74 @@
+<adm-page-header title="التقارير" subtitle="مبيعات الفرع وأكثر المنتجات مبيعًا">
+  <div class="adm-tabs" role="group" aria-label="الفترة">
+    @for (r of ranges; track r) { <button type="button" [class.on]="days() === r" [attr.aria-pressed]="days() === r" (click)="setDays(r)">آخر {{ r }} يوم</button> }
+  </div>
+</adm-page-header>
+
+@if (report(); as r) {
+  <div class="adm-grid kpis">
+    <div class="adm-kpi"><span>مبيعات الفترة</span><strong>{{ money(r.inPeriod.amount) }}</strong><small>{{ r.inPeriod.sales }} عملية · {{ r.inPeriod.pieces }} قطعة</small></div>
+    <div class="adm-kpi"><span>الإجمالي من البداية</span><strong>{{ money(r.allTime.amount) }}</strong><small>{{ r.allTime.sales }} عملية</small></div>
+    <div class="adm-kpi"><span>الموظفين</span><strong>{{ r.employees.active }}</strong><small>من {{ r.employees.total }} · {{ r.employees.inactive }} موقوف</small></div>
+    <div class="adm-kpi"><span>المخزون</span><strong>{{ r.inventory.totalPieces }}</strong><small>{{ r.inventory.activeProducts }} منتج · <a class="adm-link" [routerLink]="paths.lowStock">{{ r.inventory.outOfStock }} نفد · {{ r.inventory.lowStock }} قرب يخلص</a></small></div>
+  </div>
+
+  <section class="adm-card">
+    <h2>المبيعات اليومية</h2>
+    <div class="adm-bars" role="img" [attr.aria-label]="'مبيعات آخر ' + r.period.days + ' يوم'">
+      @for (b of bars(); track b.day) { <div class="adm-bar" [title]="shortDay(b.day) + ': ' + money(b.amount)"><i [style.height.%]="b.h"></i></div> }
+    </div>
+  </section>
+
+  <section class="adm-card">
+    <h2>حسب الموظف</h2>
+    @if (r.byEmployee.length) {
+      <div class="adm-table-wrap" style="border: 0">
+        <table class="adm-table">
+          <thead><tr><th>الموظف</th><th>العمليات</th><th>القطع</th><th>الصافي</th><th>آخر بيع</th></tr></thead>
+          <tbody>
+            @for (e of r.byEmployee; track e.employeeId) {
+              <tr>
+                <td data-label="الموظف"><a class="adm-link" [routerLink]="paths.employee(e.employeeId)">{{ e.name }}</a>@if (!e.isActive || e.role !== 'employee') { <span class="adm-chip bad">{{ e.role !== 'employee' ? 'مش موظف' : 'موقوف' }}</span> }</td>
+                <td data-label="العمليات" class="adm-num">{{ e.sales }}</td>
+                <td data-label="القطع" class="adm-num">{{ e.pieces }}</td>
+                <td data-label="الصافي" class="adm-num">{{ money(e.amount) }}</td>
+                <td data-label="آخر بيع">{{ e.lastSaleAt ? when(e.lastSaleAt) : '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <p class="adm-muted">مفيش موظفين.</p> }
+  </section>
+} @else if (state() === 'error') {
+  <adm-state kind="error" [message]="error()" (retry)="load()" />
+} @else { <adm-state kind="loading" /> }
+
+<section class="adm-card">
+  <div class="adm-head" style="margin: 0 0 12px">
+    <h2 style="margin: 0">الأكثر مبيعًا</h2>
+    <div class="adm-tabs" role="group" aria-label="القناة">
+      @for (c of channels; track c.value) { <button type="button" [class.on]="channel() === c.value" [attr.aria-pressed]="channel() === c.value" (click)="setChannel(c.value)">{{ c.label }}</button> }
+    </div>
+  </div>
+  @if (top(); as t) {
+    @if (t.length) {
+      <div class="adm-table-wrap" style="border: 0">
+        <table class="adm-table">
+          <thead><tr><th>المنتج</th><th>القطع</th><th>الفرع</th><th>أونلاين</th><th>المخزون</th></tr></thead>
+          <tbody>
+            @for (p of t; track p.productId) {
+              <tr>
+                <td data-label="المنتج"><div class="adm-prod">@if (p.image) { <img [src]="p.image | img: 80" alt="" width="40" height="40" loading="lazy" /> }<span>{{ label(p.name) }}<br /><small class="adm-muted" dir="ltr">{{ p.sku }}</small></span></div></td>
+                <td data-label="القطع" class="adm-num"><strong>{{ p.pieces }}</strong></td>
+                <td data-label="الفرع" class="adm-num">{{ p.employees.pieces }} <small class="adm-muted">({{ money(p.employees.amount) }})</small></td>
+                <td data-label="أونلاين" class="adm-num">{{ p.online.pieces }} <small class="adm-muted">({{ money(p.online.amount) }})</small></td>
+                <td data-label="المخزون" class="adm-num">{{ p.currentStock ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else { <p class="adm-muted">مفيش مبيعات لسه.</p> }
+  } @else if (topError()) { <p class="adm-error" role="alert">{{ topError() }}</p> } @else { <p class="adm-muted">جاري التحميل...</p> }
+</section>

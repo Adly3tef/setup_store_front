@@ -2,5 +2,5 @@
 // ولازم تضيف دومين الموقع في CORS_ORIGINS في .env بتاع الباك.
 export const environment = {
   production: true,
-  apiUrl: "https://setup-store-backend.vercel.app/api",
+  apiUrl: "https://api.setupmasr.com/api",
 };

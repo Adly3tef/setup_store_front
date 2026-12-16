@@ -29,9 +29,14 @@
         </section>
         <section class="adm-card"><h2>اللوجو</h2>
           @if (settings()?.logo; as logo) { <img class="adm-thumb wide" [src]="logo.url" alt="اللوجو" /> }
-          <input type="file" class="adm-file" [accept]="accept" (change)="onLogo($event)" [disabled]="!!act.busy()" />
+          <div class="adm-actions" style="justify-content: flex-start">
+            <label class="adm-btn" [class.disabled]="act.busy() === 'logo'">
+              {{ act.busy() === 'logo' ? 'جاري الرفع...' : settings()?.logo ? 'استبدال اللوجو' : 'رفع لوجو' }}
+              <input type="file" class="adm-file" [accept]="accept" (change)="onLogo($event)" [disabled]="!!act.busy()" />
+            </label>
+            @if (settings()?.logo) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="removeLogo()">حذف اللوجو</button> }
+          </div>
           @if (imageError()) { <span class="adm-error">{{ imageError() }}</span> }
-          @if (settings()?.logo) { <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="removeLogo()">حذف اللوجو</button> }
           <p class="adm-hint">JPG / PNG / WEBP حتى 5 ميجا. بيتحفظ فوراً.</p>
         </section>
       </aside>

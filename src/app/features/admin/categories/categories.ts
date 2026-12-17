@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { formatEgp } from '../../../shared/utils/money';
 import { localized } from '../../../shared/utils/localized';
 import { AdminCategoriesService, CategoryPayload } from '../admin-categories.service';
 import { AdminCategory } from '../admin.models';
@@ -35,6 +36,34 @@ export class Categories {
   protected readonly mode = signal<Mode>({ kind: 'closed' });
   protected readonly deleting = signal<AdminCategory | null>(null);
   protected readonly imageError = signal<string | null>(null);
+
+  // ---------- تعديل أسعار القسم ----------
+  protected readonly priceTarget = signal<AdminCategory | null>(null);
+  protected readonly priceMode = signal<'fixed' | 'percent'>('fixed');
+  protected readonly priceAmount = signal<number | null>(null); // بالجنيه
+  protected readonly pricePercent = signal<number | null>(null); // نسبة مئوية (10 = +10%)
+  protected readonly priceIncludeDiscount = signal(true);
+  protected readonly priceMatched = signal<number | null>(null); // عدد المنتجات اللي هتتأثر
+  protected readonly priceChecking = signal(false);
+  protected readonly format = formatEgp;
+  /** المبلغ بالقرش (رقم صحيح) أو null لو الإدخال غلط/صفر */
+  protected readonly pricePiasters = computed(() => {
+    const v = this.priceAmount();
+    if (v === null || !Number.isFinite(v)) return null;
+    const p = Math.round(v * 100);
+    return p === 0 ? null : p;
+  });
+  /** النسبة (بحد أقصى خانتين عشريتين) أو null لو الإدخال غلط/صفر/خارج الحدود */
+  protected readonly percentValue = computed(() => {
+    const v = this.pricePercent();
+    if (v === null || !Number.isFinite(v)) return null;
+    const p = Math.round(v * 100) / 100;
+    return p === 0 || p < -99.99 || p > 1000 ? null : p;
+  });
+  /** هل المدخل الحالي صالح للتطبيق (حسب النوع المختار) */
+  protected readonly priceValid = computed(() => (this.priceMode() === 'percent' ? this.percentValue() !== null : this.pricePiasters() !== null));
+  /** زيادة ولا تخفيض (للرسالة) */
+  protected readonly priceIsIncrease = computed(() => (this.priceMode() === 'percent' ? (this.percentValue() ?? 0) > 0 : (this.pricePiasters() ?? 0) > 0));
 
   protected readonly editing = computed(() => {
     const m = this.mode();
@@ -141,6 +170,54 @@ export class Categories {
     this.items.set(renumbered); // تحديث فوري، ونرجّع لو الباك رفض
     this.act.run('reorder', this.service.reorder(renumbered.map((c) => ({ id: c._id, sortOrder: c.sortOrder }))), {
       failed: () => this.items.set(previous),
+    });
+  }
+
+  // ---------- تعديل أسعار القسم ----------
+  protected askPrices(c: AdminCategory): void {
+    this.act.clearError();
+    this.priceMode.set('fixed');
+    this.priceAmount.set(null);
+    this.pricePercent.set(null);
+    this.priceIncludeDiscount.set(true);
+    this.priceMatched.set(null);
+    this.priceTarget.set(c);
+    this.priceChecking.set(true);
+    // عدّ المنتجات بس (من غير تغيير) عشان نعرض الرقم في رسالة التأكيد
+    this.service.adjustPrices(c._id, { amount: 100, dryRun: true }).subscribe({
+      next: (r) => { this.priceMatched.set(r.matched); this.priceChecking.set(false); },
+      error: () => { this.priceMatched.set(0); this.priceChecking.set(false); },
+    });
+  }
+
+  protected onPriceInput(e: Event): void {
+    const raw = (e.target as HTMLInputElement).value.trim();
+    this.priceAmount.set(raw === '' ? null : Number(raw));
+  }
+
+  protected onPercentInput(e: Event): void {
+    const raw = (e.target as HTMLInputElement).value.trim();
+    this.pricePercent.set(raw === '' ? null : Number(raw));
+  }
+
+  protected setPriceMode(mode: 'fixed' | 'percent'): void {
+    this.act.clearError();
+    this.priceMode.set(mode);
+  }
+
+  protected confirmPrices(): void {
+    const c = this.priceTarget();
+    if (!c || !this.priceValid()) return;
+    const includeDiscount = this.priceIncludeDiscount();
+    const payload = this.priceMode() === 'percent'
+      ? { type: 'percent' as const, percent: this.percentValue()!, includeDiscount }
+      : { type: 'fixed' as const, amount: this.pricePiasters()!, includeDiscount };
+    this.act.run('prices', this.service.adjustPrices(c._id, payload), {
+      toastError: false,
+      done: (r) => {
+        this.toast.success(`تم تعديل أسعار ${r.modified ?? r.matched} منتج في القسم`);
+        this.priceTarget.set(null);
+      },
     });
   }
 

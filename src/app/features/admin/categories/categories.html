@@ -24,6 +24,7 @@
               <span class="adm-row-actions">
                 <button type="button" class="adm-btn" [disabled]="i === 0 || !!act.busy()" (click)="move(i, -1)" aria-label="لفوق">▲</button>
                 <button type="button" class="adm-btn" [disabled]="i === list.length - 1 || !!act.busy()" (click)="move(i, 1)" aria-label="لتحت">▼</button>
+                <button type="button" class="adm-btn" [disabled]="!!act.busy()" (click)="askPrices(c)">تعديل الأسعار</button>
                 <button type="button" class="adm-btn" (click)="startEdit(c)">تعديل</button>
               </span>
             </li>
@@ -90,6 +91,39 @@
       </section>
     }
   </div>
+
+  <adm-confirm [open]="!!priceTarget()" title="تعديل أسعار القسم"
+    [message]="priceTarget() ? (priceMode() === 'percent' ? 'النسبة دي هتتطبق على سعر كل منتجات قسم «' : 'المبلغ ده هيتضاف على سعر كل منتجات قسم «') + label(priceTarget()!.name) + '» مرة واحدة.' : ''"
+    confirmLabel="تطبيق على كل المنتجات" [busy]="act.busy() === 'prices'" [error]="priceTarget() ? act.error() : null"
+    (confirmed)="confirmPrices()" (closed)="priceTarget.set(null)">
+    <div class="adm-tabs" role="group" aria-label="نوع الزيادة">
+      <button type="button" [class.on]="priceMode() === 'fixed'" (click)="setPriceMode('fixed')">مبلغ ثابت</button>
+      <button type="button" [class.on]="priceMode() === 'percent'" (click)="setPriceMode('percent')">نسبة مئوية %</button>
+    </div>
+    @if (priceMode() === 'percent') {
+      <label class="adm-field">
+        <span>النسبة % <small class="adm-hint">(مثلاً 10 للزيادة 10%، أو -10 للتخفيض 10%)</small></span>
+        <input type="number" step="0.01" min="-99.99" max="1000" inputmode="decimal" dir="ltr" [value]="pricePercent() ?? ''" (input)="onPercentInput($event)" />
+      </label>
+    } @else {
+      <label class="adm-field">
+        <span>المبلغ بالجنيه <small class="adm-hint">(مثلاً 10 للزيادة، أو -10 للتخفيض)</small></span>
+        <input type="number" step="0.01" inputmode="decimal" dir="ltr" [value]="priceAmount() ?? ''" (input)="onPriceInput($event)" />
+      </label>
+    }
+    <label class="adm-check"><input type="checkbox" [checked]="priceIncludeDiscount()" (change)="priceIncludeDiscount.set($any($event.target).checked)" /> {{ priceMode() === 'percent' ? 'تتطبق النسبة على سعر الخصم كمان (الخصم يفضل بنفس النسبة)' : 'يتضاف على سعر الخصم كمان (قيمة الخصم تفضل زي ما هي)' }}</label>
+    @if (priceChecking()) {
+      <p class="adm-hint">جاري عدّ المنتجات...</p>
+    } @else if (priceMatched() === 0) {
+      <p class="adm-error">القسم ده مفيهوش منتجات.</p>
+    } @else if (priceMatched() !== null && priceValid()) {
+      @if (priceMode() === 'percent') {
+        <p class="adm-hint">هيتغيّر سعر <strong>{{ priceMatched() }}</strong> منتج ({{ priceIsIncrease() ? 'زيادة' : 'تخفيض' }} <strong dir="ltr">{{ percentValue()! > 0 ? percentValue() : -percentValue()! }}%</strong> على كل منتج). مفيش رجوع تلقائي، ولو غلطت اعمل العكس (مع ملاحظة إن النسبة العكسية مش بترجّع نفس السعر بالظبط، مثلاً +10% ثم -10% مش بيساووا صفر).</p>
+      } @else {
+        <p class="adm-hint">هيتغيّر سعر <strong>{{ priceMatched() }}</strong> منتج ({{ priceIsIncrease() ? 'زيادة' : 'تخفيض' }} {{ format(pricePiasters()! > 0 ? pricePiasters()! : -pricePiasters()!) }} على كل منتج). مفيش رجوع تلقائي، ولو غلطت اعمل العكس.</p>
+      }
+    }
+  </adm-confirm>
 
   <adm-confirm [open]="!!deleting()" title="حذف القسم" [message]="'هيتحذف القسم «' + label(deleting()?.name) + '» نهائياً. لو فيه منتجات هيترفض.'"
     tone="danger" confirmLabel="حذف" [busy]="act.busy() === 'delete'" [error]="act.error()" (confirmed)="confirmDelete()" (closed)="deleting.set(null)" />

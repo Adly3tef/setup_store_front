@@ -46,6 +46,7 @@ const ACTIONS: [string, RegExp, string][] = [
   ['POST', /^\/products\/:id\/images$/, 'أضاف صور لمنتج'],
   ['DELETE', /^\/products\/:id\/images\/:imageId$/, 'مسح صورة من منتج'],
   ['PATCH', /^\/products\/:id\/images\/:imageId\/main$/, 'غيّر الصورة الرئيسية لمنتج'],
+  ['POST', /^\/products\/category\/:id\/adjust-prices$/, 'عدّل أسعار كل منتجات قسم'],
   ['POST', /^\/products$/, 'أضاف منتج جديد'],
   ['PATCH', /^\/products\/:id$/, 'عدّل بيانات منتج'],
   ['DELETE', /^\/products\/:id$/, 'مسح منتج'],

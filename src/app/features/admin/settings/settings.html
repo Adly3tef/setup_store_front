@@ -8,6 +8,14 @@
           <div class="adm-row"><label class="adm-field"><span>الشريط العلوي (عربي)</span><input type="text" formControlName="topBarAr" /></label><label class="adm-field"><span>الشريط العلوي (English)</span><input type="text" formControlName="topBarEn" dir="ltr" /></label></div>
           <div class="adm-row"><label class="adm-field"><span>نبذة عنّا (عربي)</span><textarea rows="4" formControlName="aboutAr"></textarea></label><label class="adm-field"><span>نبذة عنّا (English)</span><textarea rows="4" formControlName="aboutEn" dir="ltr"></textarea></label></div>
         </section>
+        <section class="adm-card"><h2>الشريط المتحرك</h2>
+          <p class="adm-hint">شريط بيلف تحت قايمة الموقع. اكتب كل رسالة في سطر لوحدها، وهتظهر ورا بعض.</p>
+          <label class="adm-check"><input type="checkbox" formControlName="tickerOn" /> إظهار الشريط في الموقع <small class="adm-hint">(لو شيلت العلامة بيتخفي والنص يفضل محفوظ)</small></label>
+          <div class="adm-row"><label class="adm-field"><span>النص (عربي)</span><textarea rows="3" maxlength="500" placeholder="مثال: خصم 20% على غرف النوم · توصيل مجاني فوق 5000 جنيه" formControlName="tickerAr"></textarea>@if (invalid('tickerAr')) { <span class="adm-error">أقصى طول 500 حرف</span> }</label><label class="adm-field"><span>النص (English)</span><textarea rows="3" maxlength="500" formControlName="tickerEn" dir="ltr"></textarea></label></div>
+          @if (settings()?.tickerText) {
+            <div class="adm-actions" style="justify-content: flex-start"><button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="act.error.set(null); deletingTicker.set(true)">حذف الشريط</button></div>
+          }
+        </section>
         <section class="adm-card"><h2>العنوان والمواعيد</h2>
           <div class="adm-row"><label class="adm-field"><span>العنوان (عربي)</span><input type="text" formControlName="addressAr" /></label><label class="adm-field"><span>العنوان (English)</span><input type="text" formControlName="addressEn" dir="ltr" /></label></div>
           <div class="adm-row"><label class="adm-field"><span>مواعيد العمل (عربي)</span><input type="text" formControlName="hoursAr" /></label><label class="adm-field"><span>مواعيد العمل (English)</span><input type="text" formControlName="hoursEn" dir="ltr" /></label></div>
@@ -46,6 +54,9 @@
       <button type="submit" class="adm-btn primary" [disabled]="act.busy() === 'save'">{{ act.busy() === 'save' ? 'جاري الحفظ...' : 'حفظ الإعدادات' }}</button>
     </div>
   </form>
+  <adm-confirm [open]="deletingTicker()" title="حذف الشريط المتحرك" message="النص هيتمسح والشريط هيختفي من الموقع. لو عايز تخفيه مؤقتاً بس شيل علامة «إظهار الشريط» وسيب النص."
+    confirmLabel="حذف الشريط" [busy]="act.busy() === 'ticker'" [error]="deletingTicker() ? act.error() : null"
+    (confirmed)="deleteTicker()" (closed)="deletingTicker.set(false)" />
 } @else if (state() === 'error') {
   <adm-page-header title="الإعدادات" />
   <adm-state kind="error" [message]="loadError()" (retry)="load()" />

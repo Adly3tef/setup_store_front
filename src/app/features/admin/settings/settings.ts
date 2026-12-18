@@ -4,6 +4,7 @@ import { AdminSettingsService } from '../admin-settings.service';
 import { AdminSettings } from '../admin.models';
 import { ActionRunner, apiMessage } from '../shared/action-runner';
 import { IMAGE_ACCEPT, checkImage } from '../shared/image-file';
+import { ConfirmDialog } from '../shared/confirm-dialog';
 import { PageHeader } from '../shared/page-header';
 import { StateBox } from '../shared/state-box';
 
@@ -14,7 +15,7 @@ const piasters = (egp: number | string | null) => Math.round(Number(egp) * 100);
 /** إعدادات الموقع: بيانات الشركة والتواصل والسوشيال والشحن واللوجو. */
 @Component({
   selector: 'adm-settings',
-  imports: [ReactiveFormsModule, PageHeader, StateBox],
+  imports: [ReactiveFormsModule, PageHeader, StateBox, ConfirmDialog],
   templateUrl: './settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -28,10 +29,12 @@ export class Settings {
   protected readonly loadError = signal('');
   protected readonly settings = signal<AdminSettings | null>(null);
   protected readonly imageError = signal<string | null>(null);
+  protected readonly deletingTicker = signal(false);
 
   protected readonly form = this.nn.group({
     companyAr: ['', Validators.maxLength(100)], companyEn: ['', Validators.maxLength(100)],
     topBarAr: ['', Validators.maxLength(200)], topBarEn: ['', Validators.maxLength(200)],
+    tickerOn: [true], tickerAr: ['', Validators.maxLength(500)], tickerEn: ['', Validators.maxLength(500)],
     aboutAr: ['', Validators.maxLength(2000)], aboutEn: ['', Validators.maxLength(2000)],
     addressAr: ['', Validators.maxLength(300)], addressEn: ['', Validators.maxLength(300)],
     hoursAr: ['', Validators.maxLength(200)], hoursEn: ['', Validators.maxLength(200)],
@@ -56,6 +59,7 @@ export class Settings {
     this.form.reset({
       companyAr: s.companyName?.ar ?? '', companyEn: s.companyName?.en ?? '',
       topBarAr: s.topBarText?.ar ?? '', topBarEn: s.topBarText?.en ?? '',
+      tickerOn: s.tickerEnabled !== false, tickerAr: s.tickerText?.ar ?? '', tickerEn: s.tickerText?.en ?? '',
       aboutAr: s.about?.ar ?? '', aboutEn: s.about?.en ?? '',
       addressAr: s.address?.ar ?? '', addressEn: s.address?.en ?? '',
       hoursAr: s.workingHours?.ar ?? '', hoursEn: s.workingHours?.en ?? '',
@@ -85,6 +89,8 @@ export class Settings {
     const payload: Record<string, unknown> = {
       companyName: this.text(v.companyAr, v.companyEn),
       topBarText: this.text(v.topBarAr, v.topBarEn),
+      tickerText: this.text(v.tickerAr, v.tickerEn),
+      tickerEnabled: v.tickerOn,
       about: this.text(v.aboutAr, v.aboutEn),
       address: this.text(v.addressAr, v.addressEn),
       workingHours: this.text(v.hoursAr, v.hoursEn),
@@ -95,6 +101,19 @@ export class Settings {
       shippingFee: piasters(v.shippingFee),
     };
     this.act.run('save', this.service.update(payload), { ok: 'تم حفظ الإعدادات', toastError: false, done: (s) => this.fill(s) });
+  }
+
+  /** حذف الشريط نهائياً (النص بيتمسح). بيتحفظ فوراً من غير ما يلمس باقي الإعدادات. */
+  protected deleteTicker(): void {
+    this.act.run('ticker', this.service.update({ tickerText: null }), {
+      ok: 'تم حذف الشريط',
+      toastError: false,
+      done: (s) => {
+        this.deletingTicker.set(false);
+        this.form.patchValue({ tickerAr: s.tickerText?.ar ?? '', tickerEn: s.tickerText?.en ?? '' });
+        this.settings.update((c) => ({ ...c!, tickerText: s.tickerText }));
+      },
+    });
   }
 
   protected onLogo(e: Event): void {

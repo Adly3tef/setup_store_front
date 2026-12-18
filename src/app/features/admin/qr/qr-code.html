@@ -1,0 +1,45 @@
+<adm-page-header title="باركود المنصة" subtitle="اطبع الباركود ووزّعه: الناس تعمل scan وتدخل المنصة تشتري" />
+
+<div class="adm-split">
+  <div class="adm-col">
+    <section class="adm-card">
+      <h2>بيانات الباركود</h2>
+      <label class="adm-field">
+        <span>رابط المنصة <small class="adm-hint">(الرابط اللي هيفتح لما الناس تعمل scan)</small></span>
+        <input type="url" dir="ltr" placeholder="https://" [ngModel]="siteUrl()" (ngModelChange)="siteUrl.set($event)" />
+        @if (!link()) { <span class="adm-error">اكتب رابط صحيح يبدأ بـ https://</span> }
+      </label>
+      <label class="adm-check">
+        <input type="checkbox" [checked]="trackScans()" (change)="trackScans.set($any($event.target).checked)" />
+        احسب الدخول من الباركود (بيظهر في <a [routerLink]="paths.dashboard">الرئيسية</a>)
+      </label>
+      <label class="adm-field"><span>العنوان على البوستر</span><input type="text" maxlength="60" [ngModel]="headline()" (ngModelChange)="headline.set($event)" /></label>
+      <label class="adm-field"><span>سطر تحته (اختياري)</span><input type="text" maxlength="80" [ngModel]="subline()" (ngModelChange)="subline.set($event)" /></label>
+    </section>
+  </div>
+
+  <div class="adm-col">
+    <section class="adm-card qr-card">
+      <h2>المعاينة</h2>
+      @if (dataUrl(); as img) {
+        <img class="qr-img" [src]="img" alt="باركود المنصة" width="260" height="260" />
+        <div class="qr-actions">
+          <button type="button" class="adm-btn primary" (click)="print()">طباعة بوستر</button>
+          <button type="button" class="adm-btn" (click)="downloadPng()">تنزيل PNG</button>
+          <button type="button" class="adm-btn" (click)="downloadSvg()">تنزيل SVG</button>
+        </div>
+        <p class="adm-hint">جرّب تعمل scan بموبايلك قبل ما تطبع. الـ SVG مناسب للمطابع والطباعة الكبيرة.</p>
+      } @else if (failed()) {
+        <p class="adm-error">حصلت مشكلة وإحنا بنطلّع الباركود. جرّب تاني.</p>
+      } @else {
+        <p class="adm-muted">اكتب رابط المنصة عشان يظهر الباركود.</p>
+      }
+    </section>
+  </div>
+</div>
+
+<style>
+  .qr-card { display: grid; gap: 12px; justify-items: center; text-align: center; }
+  .qr-img { width: 260px; height: 260px; max-width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+  .qr-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+</style>

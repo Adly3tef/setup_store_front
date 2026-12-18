@@ -25,6 +25,8 @@ const METRICS: readonly Metric[] = [
   { key: 'sales', label: 'قيمة المبيعات', value: (d) => d.ordersValue, money: true },
   { key: 'collected', label: 'المحصّل كاش', value: (d) => d.collected, money: true },
   { key: 'fitout', label: 'طلبات التجهيز', value: (d) => d.fitoutSubmitted, money: false },
+  { key: 'visitors', label: 'الزوّار', value: (d) => d.visitors, money: false },
+  { key: 'visits', label: 'مرات الدخول', value: (d) => d.visits, money: false },
 ];
 
 type View = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: DashboardData };
@@ -84,6 +86,12 @@ export class Dashboard {
     return d ? d.daily.map((row) => ({ label: DAY_LABEL.format(new Date(row.day)), value: m.value(row) })) : [];
   });
   protected readonly chartFormat = computed(() => (this.metric().money ? formatEgp : (n: number) => String(n)));
+
+  /** متوسط مرات الدخول في اليوم (بنقرّبه لأقرب رقم صحيح) */
+  protected readonly avgVisits = computed(() => {
+    const d = this.data();
+    return d && d.period.days ? Math.round(d.visits.inPeriod.visits / d.period.days) : 0;
+  });
 
   protected readonly orderBars = computed(() => this.bars(this.data()?.orders.byStatus, ORDER_STATUS_LABELS));
   protected readonly fitoutBars = computed(() => this.bars(this.data()?.fitout.byStatus, FITOUT_STATUS_LABELS));

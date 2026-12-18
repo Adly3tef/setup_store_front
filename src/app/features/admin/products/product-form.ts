@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
+import { DirectUploadRef } from '../../../core/api/direct-upload.service';
 import { localized } from '../../../shared/utils/localized';
 import { ADMIN_PATHS } from '../admin-paths';
 import { AdminCategoriesService } from '../admin-categories.service';
@@ -11,6 +12,7 @@ import { AdminCategory, AdminProduct, AdminSectorRef } from '../admin.models';
 import { ActionRunner, apiMessage } from '../shared/action-runner';
 import { ConfirmDialog } from '../shared/confirm-dialog';
 import { fromDateInput, toDateInput } from '../shared/date-input';
+import { IMAGE_ACCEPT, checkImage } from '../shared/image-file';
 import { PageHeader } from '../shared/page-header';
 import { StateBox } from '../shared/state-box';
 import { ToastService } from '../shared/toast.service';
@@ -57,6 +59,13 @@ export class ProductForm {
   protected readonly images = signal<ProductImage[]>([]);
   protected readonly confirmDelete = signal(false);
 
+  // ---- صور المنتج الجديد: بتتختار هنا وتتبعت مع المنتج في طلب واحد ----
+  protected readonly pending = signal<{ file: File; preview: string }[]>([]);
+  protected readonly pendingError = signal<string | null>(null);
+  protected readonly maxImages = 10;
+  protected readonly imageAccept = IMAGE_ACCEPT;
+  private readonly uploadedRefs = new Map<File, DirectUploadRef>(); // اللي اترفع فعلاً (للمحاولة التانية لو الحفظ فشل)
+
   protected readonly categories = signal<AdminCategory[]>([]);
   protected readonly sectors = signal<AdminSectorRef[]>([]);
 
@@ -93,6 +102,7 @@ export class ProductForm {
   );
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.pending().forEach((p) => URL.revokeObjectURL(p.preview)));
     // القوايم المساعدة (الأقسام والقطاعات). لو فشلت الفورم يفضل شغال بس من غير اختيارات.
     inject(AdminCategoriesService).list().pipe(catchError(() => of<AdminCategory[]>([]))).subscribe((l) => this.categories.set(l));
     this.service.sectors().pipe(catchError(() => of<AdminSectorRef[]>([]))).subscribe((l) => this.sectors.set(l));
@@ -205,8 +215,9 @@ export class ProductForm {
     }
     const payload = this.payload();
     if (this.isNew()) {
-      this.act.run('save', this.service.create(payload), {
-        ok: 'تم إضافة المنتج. تقدر ترفع صوره دلوقتي.', toastError: false,
+      const files = this.pending().map((p) => p.file);
+      this.act.run('save', this.service.createWithImages(payload, files, this.uploadedRefs), {
+        ok: 'تم إضافة المنتج', toastError: false,
         done: (p) => { this.form.markAsPristine(); void this.router.navigate([ADMIN_PATHS.product(p._id)], { replaceUrl: true }); },
       });
     } else {
@@ -223,6 +234,28 @@ export class ProductForm {
   }
 
   protected onImages(list: ProductImage[]): void { this.images.set(list); }
+
+  protected onPickPending(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    input.value = '';
+    if (!files.length) return;
+    const room = this.maxImages - this.pending().length;
+    const problem = files.map(checkImage).find((p) => p) ?? (files.length > room ? `تقدر تضيف ${room} صورة كمان بس.` : null);
+    this.pendingError.set(problem);
+    if (problem) return;
+    this.pending.update((list) => [...list, ...files.map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
+  }
+
+  protected removePending(item: { file: File; preview: string }): void {
+    URL.revokeObjectURL(item.preview);
+    this.uploadedRefs.delete(item.file);
+    this.pending.update((list) => list.filter((p) => p !== item));
+  }
+
+  protected makePendingMain(item: { file: File; preview: string }): void {
+    this.pending.update((list) => [item, ...list.filter((p) => p !== item)]);
+  }
 
   protected remove(): void {
     this.act.run('delete', this.service.remove(this.id()!), {

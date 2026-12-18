@@ -32,4 +32,5 @@ export const ADMIN_PATHS = {
   referrals: '/admin/referrals',
   comebackUses: '/admin/comeback-uses',
   growthSettings: '/admin/growth-settings',
+  qr: '/admin/qr',
 } as const;

@@ -40,6 +40,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'referrals', title: 'الإحالات | لوحة التحكم', loadComponent: () => import('./growth/referrals').then((m) => m.Referrals) },
       { path: 'comeback-uses', title: 'عروض العودة | لوحة التحكم', loadComponent: () => import('./growth/comeback-uses').then((m) => m.ComebackUses) },
       { path: 'growth-settings', title: 'إعدادات الإحالة والعودة | لوحة التحكم', loadComponent: () => import('./growth/growth-settings').then((m) => m.GrowthSettings) },
+      { path: 'qr', title: 'باركود المنصة | لوحة التحكم', loadComponent: () => import('./qr/qr-code').then((m) => m.QrCode) },
       { path: 'settings', title: 'الإعدادات | لوحة التحكم', loadComponent: () => import('./settings/settings').then((m) => m.Settings) },
       { path: 'audit', title: 'سجل العمليات | لوحة التحكم', loadComponent: () => import('./audit/audit-log').then((m) => m.AuditLog) },
       { path: '**', redirectTo: '' },

@@ -157,7 +157,31 @@
           </section>
           <adm-product-images [productId]="id()!" [images]="images()" (changed)="onImages($event)" />
         } @else {
-          <section class="adm-card"><h2>الصور</h2><p class="adm-muted">احفظ المنتج الأول وبعدها تقدر ترفع صوره.</p></section>
+          <section class="adm-card">
+            <div class="adm-card-head">
+              <h2>الصور ({{ pending().length }}/{{ maxImages }})</h2>
+              <label class="adm-btn" [class.disabled]="!!act.busy() || pending().length >= maxImages">
+                + اختيار صور
+                <input type="file" class="adm-file" multiple [accept]="imageAccept" (change)="onPickPending($event)" [disabled]="!!act.busy() || pending().length >= maxImages" />
+              </label>
+            </div>
+            @if (pendingError()) { <p class="adm-error" role="alert">{{ pendingError() }}</p> }
+            @if (pending().length) {
+              <ul class="adm-imgs">
+                @for (p of pending(); track p.file; let i = $index) {
+                  <li>
+                    <img [src]="p.preview" alt="" />
+                    @if (i === 0) { <span class="adm-chip good main">الرئيسية</span> }
+                    <span class="adm-imgs-actions">
+                      @if (i > 0) { <button type="button" class="adm-btn" [disabled]="!!act.busy()" (click)="makePendingMain(p)">رئيسية</button> }
+                      <button type="button" class="adm-btn danger" [disabled]="!!act.busy()" (click)="removePending(p)">شيل</button>
+                    </span>
+                  </li>
+                }
+              </ul>
+            } @else { <p class="adm-muted">اختار صور المنتج هنا. أول صورة هي الرئيسية، وهتترفع مع المنتج لما تضغط «إضافة المنتج».</p> }
+            <p class="adm-hint">JPG / PNG / WEBP، حتى 5 ميجا للصورة. الصور اختيارية وتقدر تضيف غيرها بعد الحفظ.</p>
+          </section>
         }
       </aside>
     </div>
@@ -165,7 +189,7 @@
     <div class="adm-savebar">
       @if (act.error() && !confirmDelete()) { <span class="adm-error" role="alert">{{ act.error() }}</span> }
       <a class="adm-btn" [routerLink]="listPath">رجوع</a>
-      <button type="submit" class="adm-btn primary" [disabled]="act.busy() === 'save'">{{ act.busy() === 'save' ? 'جاري الحفظ...' : isNew() ? 'إضافة المنتج' : 'حفظ التعديلات' }}</button>
+      <button type="submit" class="adm-btn primary" [disabled]="act.busy() === 'save'">{{ act.busy() === 'save' ? (isNew() && pending().length ? 'جاري رفع الصور وحفظ المنتج...' : 'جاري الحفظ...') : isNew() ? 'إضافة المنتج' : 'حفظ التعديلات' }}</button>
     </div>
   </form>
 

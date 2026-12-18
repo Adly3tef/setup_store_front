@@ -1,9 +1,13 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { catchError, of } from 'rxjs';
 import { ImgPipe } from '../../../shared/pipes/img.pipe';
+import { whatsappUrlWithText } from '../../../shared/utils/contact-links';
 import { localized } from '../../../shared/utils/localized';
 import { formatEgp } from '../../../shared/utils/money';
+import { CatalogService } from '../catalog.service';
 import { STORE_PATHS } from '../store-paths';
 import { ChatbotService } from './chatbot.service';
 
@@ -28,6 +32,10 @@ export class Chatbot {
   protected readonly stock = STOCK;
 
   protected readonly open = signal(false);
+
+  // زرار "اطلب عرض سعر" جنب زرار الشات: بيفتح واتساب المنصة (الرقم من الإعدادات) برسالة جاهزة، وبيختفي لو الرقم مش متسجّل
+  private readonly settings = toSignal(inject(CatalogService).settings().pipe(catchError(() => of(null))), { initialValue: null });
+  protected readonly quoteUrl = computed(() => whatsappUrlWithText(this.settings()?.whatsapp, 'السلام عليكم، عايز أطلب عرض سعر'));
   protected text = '';
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('field');

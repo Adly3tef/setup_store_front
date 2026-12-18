@@ -33,4 +33,10 @@ header { display: flex; align-items: center; justify-content: space-between; pad
 form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); background: var(--white); }
 form input { flex: 1; min-width: 0; padding: 10px 12px; font: inherit; font-size: 14px; border: 1px solid #cfd3d3; border-radius: 10px; } form input:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
 form button { display: grid; place-items: center; width: 44px; flex: none; color: var(--white); background: var(--green); border: 0; border-radius: 10px; cursor: pointer; } form button:disabled { background: #8d887b; cursor: not-allowed; } form button svg { width: 20px; height: 20px; transform: scaleX(-1); }
+/* زرار واتساب جنب زرار الشات (على يساره في العربي). بيختفي لما نافذة الشات تتفتح */
+.quote { position: absolute; inset-block-end: 8px; inset-inline-end: 70px; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 14px; box-sizing: border-box; color: #fff; background: #25d366; border-radius: 99px; font-size: 14px; font-weight: 700; white-space: nowrap; text-decoration: none; box-shadow: 0 6px 18px rgb(0 0 0 / 0.22); transition: transform 0.15s, background 0.2s; }
+.quote svg { width: 24px; height: 24px; flex: none; fill: currentColor; stroke: none; }
+.quote:hover { background: #1ebe5a; transform: translateY(-1px); } .quote:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+@media (max-width: 480px) { .quote { inset-block-end: 3px; inset-inline-end: 56px; height: 40px; padding: 0 12px 0 10px; font-size: 13px; gap: 6px; } .quote svg { width: 22px; height: 22px; } }
+@media (prefers-reduced-motion: reduce) { .quote { transition: none; } }
 @media (max-width: 480px) { :host { inset-block-end: 12px; inset-inline-end: 12px; } .fab { width: 46px; height: 46px; opacity: 0.94; } .panel-box { position: fixed; inset: 0; width: auto; height: auto; border-radius: 0; } }

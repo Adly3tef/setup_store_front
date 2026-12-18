@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, switchMap } from 'rxjs';
-import { DirectUploadService } from '../../core/api/direct-upload.service';
+import { Observable, concatMap, from, map, of, switchMap, tap, toArray } from 'rxjs';
+import { DirectUploadRef, DirectUploadService } from '../../core/api/direct-upload.service';
 import { ApiService, QueryParams } from '../../core/api/api.service';
 import { ApiPagedResponse, ApiResponse } from '../../core/api/api-response';
 import { UploadedFile } from '../../shared/models/uploaded-file';
@@ -29,6 +29,27 @@ export class AdminProductsService {
   }
   create(payload: ProductPayload): Observable<AdminProduct> {
     return this.api.post<ApiResponse<AdminProduct>>('/products', payload).pipe(map((r) => r.data));
+  }
+  /**
+   * إنشاء منتج مع صوره في طلب واحد للـ API: الصور بتترفع لـ Cloudinary الأول (مباشرة من المتصفح عشان حد 4.5MB بتاع Vercel)،
+   * وبعدها POST /products واحد فيه بيانات المنتج + مراجع الصور (uploads). أول صورة هي الرئيسية.
+   * `cache` بيفتكر اللي اترفع، فلو الحفظ فشل (مثلاً الـ SKU متكرر) ومحاولة تانية مابترفعش الصور من الأول.
+   */
+  createWithImages(payload: ProductPayload, files: File[], cache: Map<File, DirectUploadRef>): Observable<AdminProduct> {
+    const todo = files.filter((f) => !cache.has(f));
+    const uploaded$ = todo.length
+      ? from(todo).pipe(
+          concatMap((file) => this.uploader.upload('products', [file]).pipe(tap(([ref]) => cache.set(file, ref)))),
+          toArray(),
+        )
+      : of([]);
+    return uploaded$.pipe(
+      switchMap(() => {
+        const uploads = files.map((f) => cache.get(f)!);
+        return this.api.post<ApiResponse<AdminProduct>>('/products', uploads.length ? { ...payload, uploads } : payload);
+      }),
+      map((r) => r.data),
+    );
   }
   update(id: string, payload: ProductPayload): Observable<AdminProduct> {
     return this.api.patch<ApiResponse<AdminProduct>>(`/products/${this.id(id)}`, payload).pipe(map((r) => r.data));

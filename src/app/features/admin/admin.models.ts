@@ -100,6 +100,12 @@ export interface DashboardDay {
   fitoutSubmitted: number;
   fitoutConfirmed: number;
   fitoutConfirmedValue: number;
+  /** زوّار مختلفين في اليوم */
+  visitors: number;
+  /** مرات الدخول في اليوم */
+  visits: number;
+  /** مرات الدخول من الباركود */
+  qrVisits: number;
 }
 
 export interface DashboardProduct { _id: string; name: LocalizedText; slug: string; sku?: string; stock: number; salesCount?: number }
@@ -122,6 +128,11 @@ export interface Dashboard {
     lowStockItems: DashboardProduct[]; topSelling: DashboardProduct[];
   };
   customers: { total: number; newInPeriod: number };
+  visits: {
+    today: { visitors: number; visits: number };
+    /** visitors = أشخاص مختلفين (اللي دخل 3 أيام يتعدّ مرة)، visits = كل مرة دخل فيها */
+    inPeriod: { visitors: number; visits: number; qrVisits: number; qrVisitors: number };
+  };
   daily: DashboardDay[];
 }
 

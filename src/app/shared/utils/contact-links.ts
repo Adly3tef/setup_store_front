@@ -6,6 +6,12 @@ export function whatsappUrl(raw: string | undefined): string | null {
   return `https://wa.me/${intl}`;
 }
 
+/** نفس رابط واتساب بس برسالة مكتوبة جاهزة (العميل بيضغط إرسال بس). */
+export function whatsappUrlWithText(raw: string | undefined, text: string): string | null {
+  const base = whatsappUrl(raw);
+  return base ? `${base}?text=${encodeURIComponent(text)}` : null;
+}
+
 /** بنفتح بس روابط http/https (الأدمن بيكتبها بإيده) */
 export function safeUrl(raw: string | undefined): string | null {
   const v = (raw ?? '').trim();

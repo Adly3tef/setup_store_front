@@ -42,6 +42,7 @@
         "build": {
           "builder": "@angular/build:application",
           "options": {
+            "allowedCommonJsDependencies": ["qrcode"],
             "browser": "src/main.ts",
             "polyfills": [
               "zone.js"

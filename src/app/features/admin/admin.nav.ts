@@ -30,6 +30,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { label: 'عروض العودة', path: ADMIN_PATHS.comebackUses, icon: 'i-tag' },
   { label: 'إعدادات الدعوات والعودة', path: ADMIN_PATHS.growthSettings, icon: 'i-gear' },
   { label: 'العملاء', path: ADMIN_PATHS.users, icon: 'i-users' },
+  { label: 'باركود المنصة', path: ADMIN_PATHS.qr, icon: 'i-tag' },
   { label: 'الإعدادات', path: ADMIN_PATHS.settings, icon: 'i-gear' },
   { label: 'سجل العمليات', path: ADMIN_PATHS.audit, icon: 'i-logs' },
 ];

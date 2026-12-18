@@ -51,6 +51,18 @@
     </div>
   </section>
 
+  <!-- 2.5) زوّار المنصة -->
+  <section class="adm-sec" aria-labelledby="sec-visits">
+    <h2 id="sec-visits">زوّار المنصة <small>كام شخص دخل، وكام مرة دخلوا</small></h2>
+    <div class="adm-strip">
+      <div><span>زوّار النهارده</span><strong>{{ d.visits.today.visitors }}</strong><small>{{ d.visits.today.visits }} مرة دخول</small></div>
+      <div><span>زوّار آخر {{ d.period.days }} يوم</span><strong>{{ d.visits.inPeriod.visitors }}</strong><small>أشخاص مختلفين</small></div>
+      <div><span>مرات الدخول</span><strong>{{ d.visits.inPeriod.visits }}</strong><small>آخر {{ d.period.days }} يوم</small></div>
+      <div><span>دخلوا من الباركود</span><strong>{{ d.visits.inPeriod.qrVisits }}</strong><small>{{ d.visits.inPeriod.qrVisitors }} زائر · <a [routerLink]="paths.qr">باركود المنصة</a></small></div>
+      <div><span>متوسط الدخول يومياً</span><strong>{{ avgVisits() }}</strong><small>مرة في اليوم</small></div>
+    </div>
+  </section>
+
   <!-- 3) الرسم اليومي -->
   <section class="adm-sec" aria-labelledby="sec-chart">
     <div class="adm-sec-row">

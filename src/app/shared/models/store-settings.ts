@@ -6,6 +6,10 @@ export interface StoreSettings {
   companyName?: LocalizedText;
   /** الشريط الرفيع فوق الناف بار */
   topBarText?: LocalizedText;
+  /** الشريط المتحرك تحت الناف بار: كل سطر رسالة. فاضي = مفيش شريط */
+  tickerText?: LocalizedText;
+  /** false = الشريط مخفي (والنص محفوظ). غير موجود = ظاهر */
+  tickerEnabled?: boolean;
   about?: LocalizedText;
   address?: LocalizedText;
   workingHours?: LocalizedText;
